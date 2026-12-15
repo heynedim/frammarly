@@ -8,6 +8,10 @@ on:
   pull_request:
     branches: [develop, master]
 
+# Reads the code and nothing else: a pull request from a fork gets no way to write here.
+permissions:
+  contents: read
+
 # A newer push to the same branch makes the older check pointless.
 concurrency:
   group: check-${{ github.ref }}
