@@ -18,6 +18,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request into master is a release. These are the two things that
+  # went wrong with releases before, caught here instead of after the merge.
+  release:
+    name: Ready to release
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Only develop goes into master
+        env:
+          FROM: ${{ github.head_ref }}
+        run: |
+          case "$FROM" in
+            develop|hotfix/*) ;;
+            *) echo "::error::master only takes develop (or a hotfix/ branch). Point this pull request at develop instead."; exit 1 ;;
+          esac
+      - name: The version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          draft=$(gh release view "v$version" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = "false" ]; then
+            echo "::error::v$version is already published. On develop run: npm run bump <new version>, commit, and this check passes."
+            exit 1
+          fi
+
   check:
     name: Types, lint, tests
     runs-on: windows-latest
