@@ -1,22 +1,41 @@
-# Builds the installers and attaches them to a draft release.
+# Builds the installers and attaches them to a draft release. master is the
+# release branch: nothing lands there except a release.
 #
-# To release: set the version in src-tauri/tauri.conf.json, commit, then
-#   git tag v0.2.0 && git push origin v0.2.0
-# When the three builds are done, the draft is on the Releases page; read it
-# over and press Publish.
+# To release: on develop, raise the version in src-tauri/tauri.conf.json.
+# Merge develop into master. The push to master starts this; when the three
+# builds are done the draft "v<version>" is on the Releases page, tagged at
+# that commit. Read it over and press Publish.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # A version that people have already downloaded is never rebuilt under the same number.
+  version:
+    name: Version is new
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse a version that is already published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          draft=$(gh release view "v$version" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = "false" ]; then
+            echo "::error::v$version is already published. Raise the version in src-tauri/tauri.conf.json on develop and merge again."
+            exit 1
+          fi
+
   build:
     name: ${{ matrix.name }}
+    needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
