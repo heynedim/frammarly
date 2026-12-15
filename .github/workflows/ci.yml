@@ -1,10 +1,12 @@
-# Builds the app and runs the tests on every push, on both systems it ships for.
+# Builds the app and runs the tests on both systems it ships for: on every
+# push to develop, and on every pull request into develop or master.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [develop]
   pull_request:
+    branches: [develop, master]
 
 jobs:
   check:
