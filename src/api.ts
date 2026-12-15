@@ -9,12 +9,26 @@ export interface Settings {
   modelId: string;
   mode: Mode;
   autoReplace: boolean;
+  /** Check the sentence being typed and offer a better one next to the caret. */
+  liveCheck: boolean;
+  /** Minutes without a fix before the model is unloaded from memory; 0 keeps it loaded. */
+  unloadMinutes: number;
+}
+
+export interface Language {
+  code: string; // "tr"
+  name: string; // "Turkish"
+  native: string; // "Türkçe"
 }
 
 export interface ModelInfo {
   id: string;
   name: string;
   note: string;
+  /** How many languages the model was trained on, as its makers state it ("100+ languages"). */
+  languageCount: string;
+  /** The ones most users look for, by name. The search matches all three fields. */
+  languages: Language[];
   size: number;
   recommended: boolean;
   downloaded: boolean;
@@ -38,6 +52,8 @@ export interface PopupState {
   original?: string;
   corrected?: string;
   message?: string;
+  /** Opened by the tick while typing: no keyboard, so no key hints. */
+  live?: boolean;
 }
 
 export interface HistoryItem extends Correction {
@@ -47,13 +63,18 @@ export interface HistoryItem extends Correction {
 
 type Unlisten = () => void;
 
-// Flip to true once the Rust commands exist; until then the desktop app
-// also runs on the mock.
+// Flip to true once every Rust command exists; until then the desktop app
+// runs settings, models and history on the mock. The parts that are already
+// real (the popup, the tray menu, the hotkey) always go to Rust on desktop.
 const BACKEND_READY = false;
-const inTauri = BACKEND_READY && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const desktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const inTauri = BACKEND_READY && desktop;
+// Commands and events that already have a Rust side.
+const READY = new Set(["list_models", "download_model", "cancel_download", "delete_model", "download-progress", "download-done"]);
+const real = (name: string) => inTauri || (desktop && (name.startsWith("popup") || READY.has(name)));
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  if (inTauri) {
+  if (real(cmd)) {
     const { invoke } = await import("@tauri-apps/api/core");
     return invoke<T>(cmd, args);
   }
@@ -61,7 +82,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 export async function on<T>(event: string, handler: (payload: T) => void): Promise<Unlisten> {
-  if (inTauri) {
+  if (real(event)) {
     const { listen } = await import("@tauri-apps/api/event");
     return listen<T>(event, (e) => handler(e.payload));
   }
@@ -86,29 +107,108 @@ export const api = {
   popupResize: (height: number) => call<void>("popup_resize", { height }),
 };
 
+// ---------------------------------------------------------------- tray
+// The tray menu is real even while the rest of the backend is mocked, so
+// these talk to Tauri directly whenever the UI runs inside the desktop app.
+
+export interface TrayState {
+  fixed: string | null;
+  raw: string | null;
+  models: { id: string; name: string }[];
+  modelId: string;
+}
+
+export const tray = {
+  sync: async (state: TrayState) => {
+    if (!desktop) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_tray_state", { state });
+  },
+  /** Register the global hotkey. Rejects if another app already holds it. */
+  /** What the engine needs to know: which model, how to fix, when to unload. */
+  setEngine: async (config: { modelId: string; mode: Mode; unloadMinutes: number }) => {
+    if (!desktop) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_engine_config", { config });
+  },
+  setLiveCheck: async (enabled: boolean) => {
+    if (!desktop) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_live_check", { enabled });
+  },
+  /** Let go of the hotkey while a new one is being chosen. */
+  pauseHotkey: async () => {
+    if (!desktop) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("pause_hotkey");
+  },
+  setHotkey: async (hotkey: string) => {
+    if (!desktop) return;
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_hotkey", { hotkey });
+  },
+  on: async <T,>(event: "tray-model" | "tray-settings" | "panel-open", handler: (payload: T) => void): Promise<Unlisten> => {
+    if (!desktop) return () => {};
+    const { listen } = await import("@tauri-apps/api/event");
+    return listen<T>(event, (e) => handler(e.payload));
+  },
+};
+
 // ---------------------------------------------------------------- mock
 
 const emit = (event: string, detail: unknown) =>
   window.dispatchEvent(new CustomEvent("mock:" + event, { detail }));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Settings are kept in the browser store until the backend saves them, so a
+// changed shortcut is still there after a restart.
+const SETTINGS_KEY = "frammarly.settings";
+const savedSettings = (): Partial<Settings> => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+    // Settings saved by an earlier version: the old default shortcut moves
+    // to the new one, and the tick, which was on by default then, is off
+    // until it is turned on again.
+    if (saved.v !== 2) {
+      if (saved.hotkey === "Ctrl+KeyG") delete saved.hotkey;
+      delete saved.liveCheck;
+    }
+    delete saved.v;
+    return saved;
+  } catch {
+    return {};
+  }
+};
+
+const LANGS: Language[] = [
+  { code: "en", name: "English", native: "English" },
+  { code: "tr", name: "Turkish", native: "Türkçe" },
+  { code: "de", name: "German", native: "Deutsch" },
+  { code: "es", name: "Spanish", native: "Español" },
+  { code: "fr", name: "French", native: "Français" },
+];
+
 const m = {
   settings: {
-    hotkey: "Ctrl+Shift+KeyG",
+    hotkey: "Ctrl+KeyH",
     modelId: "qwen3.5-0.8b-q4",
     mode: "fix",
     autoReplace: false,
+    liveCheck: false,
+    unloadMinutes: 10,
+    ...savedSettings(),
   } as Settings,
   models: [
-    { id: "qwen3.5-0.8b-q4", name: "Qwen3.5 0.8B", note: "Smallest and fastest. 100+ languages.", size: 532517120, recommended: true, downloaded: true, custom: false },
-    { id: "gemma-3-1b-q4", name: "Gemma 3 1B", note: "A little larger. 140+ languages.", size: 806058240, recommended: false, downloaded: false, custom: false },
-    { id: "qwen3.5-0.8b-q8", name: "Qwen3.5 0.8B (Q8)", note: "Same model, less compressed.", size: 811843840, recommended: false, downloaded: false, custom: false },
+    { id: "qwen3.5-0.8b-q4", name: "Qwen3.5 0.8B", note: "Smallest and fastest.", languageCount: "100+ languages", languages: LANGS, size: 532517120, recommended: true, downloaded: true, custom: false },
+    { id: "gemma-3-1b-q4", name: "Gemma 3 1B", note: "A little larger.", languageCount: "140+ languages", languages: LANGS, size: 806058240, recommended: false, downloaded: false, custom: false },
+    { id: "qwen3.5-0.8b-q8", name: "Qwen3.5 0.8B (Q8)", note: "Same model, less compressed.", languageCount: "100+ languages", languages: LANGS, size: 811843840, recommended: false, downloaded: false, custom: false },
   ] as ModelInfo[],
   history: [
     { id: 2, at: Date.now() - 4 * 60_000, ms: 640, original: "i dont know weather he have recieved you're email yet", corrected: "I don't know whether he has received your email yet." },
     { id: 1, at: Date.now() - 31 * 60_000, ms: 810, original: "kannst du mir sagen wann der zug ankommt ich habe das ticket vergesen", corrected: "Kannst du mir sagen, wann der Zug ankommt? Ich habe das Ticket vergessen." },
   ] as HistoryItem[],
   cancel: new Set<string>(),
+  listed: false,
 };
 
 const fixes: [RegExp, string][] = [
@@ -127,11 +227,27 @@ function fakeCorrect(text: string): string {
   return out;
 }
 
+// Fixes made with the real hotkey land in the mocked history.
+if (desktop && !inTauri) {
+  import("@tauri-apps/api/event").then(({ listen }) =>
+    listen<{ original: string; corrected: string }>("fix-made", (e) => {
+      m.history.unshift({ ...e.payload, ms: 0, id: Date.now(), at: Date.now() });
+      emit("history-updated", null);
+    }),
+  );
+}
+
 async function mock(cmd: string, a: Record<string, any>): Promise<unknown> {
   switch (cmd) {
     case "get_settings": return { ...m.settings };
-    case "save_settings": m.settings = { ...a.settings }; return;
-    case "list_models": return m.models.map((x) => ({ ...x }));
+    case "save_settings":
+      m.settings = { ...a.settings };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...m.settings, v: 2 }));
+      return;
+    case "list_models":
+      // The real list is read from disk and a catalog; the first read takes a moment.
+      if (!m.listed) { m.listed = true; await sleep(600); }
+      return m.models.map((x) => ({ ...x }));
     case "download_model": {
       const model = m.models.find((x) => x.id === a.id)!;
       m.cancel.delete(model.id);

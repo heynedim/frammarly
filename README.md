@@ -1,20 +1,130 @@
+<p align="center"><img src="assets/app_logo.png" width="96" alt="Frammarly logo"></p>
+
 # Frammarly
 
-Select text in any app, press a shortcut, and the fix appears right above it.
-A small model runs on your computer; nothing is sent anywhere. Tauri 2 + React.
+A grammar fixer that sits in the Windows tray and runs entirely on your own computer.
 
-## Status
+Select some text in any app, press **Ctrl+H**, and a small popup shows the corrected version with the changed words in green. Press **Enter** and it replaces what you selected.
 
-- `src/` — the interface. Works today against fake data (the mock in `src/api.ts`).
-  - `index.html` is the settings window, `overlay.html` is the popup shown above the selection.
-- `src-tauri/` — the Rust side. Started, not wired to the interface yet, does not build.
+There is no account and no subscription, and your text is not sent anywhere. The model is a file on your disk.
 
-## Run the interface
+## Why I made it
+
+I only ever used one thing in Grammarly: "fix this sentence". I did not want a browser extension reading every page for that, or a monthly bill. Small open models have become good enough at spelling, grammar and punctuation that a 500 MB one on a laptop CPU does the job in about half a second per sentence. So this is that one feature and nothing else.
+
+## How it works
+
+1. Click the tray icon, open the **Model** tab and download a model. The first one you download becomes the one in use.
+2. Select text anywhere: a mail, a chat box, a document.
+3. Press **Ctrl+H**. The popup appears next to your mouse pointer.
+4. **Enter** replaces the selection, **C** copies the fix, **Tab** shows the original while you hold it, **Esc** closes.
+
+The replacement is a single paste, so one Ctrl+Z in your app undoes it.
+
+Right-clicking the tray icon gives you the last fix, the sentence before it, and a quick switch between the models you have downloaded.
+
+## Models
+
+The catalog has 15 models, from about 400 MB to 4.4 GB. You can search it by name or by language ("turkish", "türkçe" and "tr" all work).
+
+| Model | Size | Good for |
+|---|---|---|
+| Qwen3.5 0.8B | 533 MB | The default. Fast, many languages. |
+| Gemma 3 1B | 806 MB | Small, many languages. |
+| Qwen3.5 2B | 1.3 GB | Better fixes, still quick. |
+| Gemma 3 4B | 2.5 GB | Noticeably better, wants more RAM. |
+| Phi-4 mini | 2.5 GB | Mid-size, by Microsoft. |
+| Mistral 7B | 4.4 GB | Large, mostly English. |
+
+The rest are in the app. Every download is checked against its SHA-256 before it is used, and an interrupted download continues where it stopped. You can also drop your own `.gguf` file into the models folder and it shows up in the list.
+
+Models are run by [llama.cpp](https://github.com/ggml-org/llama.cpp), which the app downloads once (26 MB) the first time it needs it.
+
+## Settings
+
+- **Shortcut**: any combination with Ctrl, Alt or Win.
+- **Mode**: *Fix only* keeps your wording. *Improve* is allowed to rephrase.
+- **Unload model**: free the model's memory after 5, 10 or 30 minutes without use, or never.
+- **Check while typing** (experimental, off by default): shows a small tick next to the cursor when the sentence you just typed can be better.
+
+## What it is not good at
+
+I would rather say this here than have you find out.
+
+- Small models make mistakes. The 0.8B one sometimes misses a capital letter or gets a tense wrong, more often outside English. If that bothers you, pick a bigger model.
+- A small model handed a question tends to answer it instead of correcting it. The app checks for that and shows an error rather than offering the answer as a "fix", but it means some texts need a second try or a bigger model.
+- It reads and replaces your selection through the clipboard (a simulated Ctrl+C and Ctrl+V). Your clipboard text is put back afterwards; a copied image or file is not.
+- Windows 10 and 11 on x64 only, for now. Most of the code is not Windows-specific, but nobody has built or tested it anywhere else.
+
+## Build from source
+
+You need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and, on Windows, the Visual Studio Build Tools with the "Desktop development with C++" workload.
 
 ```
 npm install
-npm run dev
+npm run tauri dev
 ```
 
-Settings window: http://localhost:1420 — popup: http://localhost:1420/overlay.html
-(`?demo=working`, `?demo=clean`, `?demo=empty` show the other popup states).
+`npm run tauri build` makes the installer.
+
+It is a [Tauri 2](https://tauri.app) app: the panel and the popup are React and TypeScript in `src/`, everything else is Rust in `src-tauri/src/`:
+
+- `popup.rs`: the hotkey, the popup and the replacing
+- `engine.rs`: starting llama.cpp and asking it for the fix
+- `models.rs` and `download.rs`: the catalog and the downloads
+- `watch.rs`: checking while you type
+- `catalog.json`: the list of models, if you want to add one
+
+## Adding a model
+
+The model list is one file, [`src-tauri/catalog.json`](src-tauri/catalog.json). Adding a model means adding one entry to it; no code changes.
+
+```json
+{
+  "id": "gemma-3-4b-q4",
+  "name": "Gemma 3 4B",
+  "note_en": "Strong in many languages.",
+  "language_count": "140+ languages",
+  "languages": ["en", "tr", "de", "es", "fr"],
+  "filename": "gemma-3-4b-it-Q4_K_M.gguf",
+  "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
+  "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
+  "size": 2489757856,
+  "recommended": false
+}
+```
+
+- `id`: lowercase, unique, ends with the quantization (`-q4`). It is saved in people's settings, so it never changes afterwards.
+- `note_en`: one short line, shown under the name. Say what it is good for, not how it was trained.
+- `language_count`: what the model's makers claim, as text. `languages` are codes from the `languages` table at the top of the file; add a language there if yours is missing.
+- `url`: a direct link to the file (`/resolve/main/` on Hugging Face), not to the model's page.
+- `sha256` and `size`: on Hugging Face, open the file's page and copy them from there. `size` is in bytes.
+- `recommended`: leave it `false`.
+
+What I will merge:
+
+- A GGUF file of an instruct or chat model. Base models do not follow the instruction.
+- Q4_K_M, unless there is a reason for another quantization.
+- From the model's own makers or a well-known converter (unsloth, bartowski, ggml-org). No files from an account with nothing else on it.
+- Not gated: the download must work without logging in.
+- Under about 5 GB. This runs on laptops.
+
+Keep the list sorted by size, with the recommended model first.
+
+### The pull request
+
+One model per pull request, titled `Add <model name>`. In the description:
+
+1. A link to the model's page and its license.
+2. That you downloaded it through the app and it loaded.
+3. Three or four sentences you tried, with what came back. Include one that is not English if the entry claims other languages, and one question (`what is the capital of france`), because a model that answers questions instead of correcting them is not usable here.
+4. Roughly how long a sentence takes, and on what machine.
+
+If the model did badly on some of them, say so. A model that is slow but good, or weak outside English, can still go in with an honest `note_en`.
+
+For anything other than a model (a bug, a feature), open an issue first if it is more than a few lines, so we agree on it before you write it.
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+The models have their own licenses, set by whoever made them. Check the model's page before using one for anything commercial.

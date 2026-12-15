@@ -1,25 +1,33 @@
-/* Popup above the selection. Flat: one dark surface, no borders, no shadow. */
-html, body { margin: 0; background: transparent; overflow: hidden; }
-body { font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif; color: #eceef1; user-select: none; cursor: default; }
-#popup { width: 440px; box-sizing: border-box; background: #1e2126; border-radius: 10px; overflow: hidden; }
-.text { margin: 0; padding: 14px 16px 12px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
-del { color: #ff7b6b; text-decoration: line-through; }
-ins { color: #4fe0b6; background: #143a30; text-decoration: none; border-radius: 3px; padding: 0 2px; }
-del + ins { margin-left: 3px; }
-.bar { display: flex; gap: 6px; padding: 8px; background: #16181c; }
+/* Popup above the selection. One dark card, whatever the system theme.
+   All values come from tokens.css. */
+@import "./tokens.css";
+
+:root { color-scheme: dark; }
+html, body { background: transparent; overflow: hidden; }
+#popup { width: 440px; background: var(--card); border-radius: var(--r-panel); overflow: hidden; opacity: 0; transform: scale(0.97); transform-origin: 24px 100%; transition: opacity 0.14s ease, transform 0.14s ease; }
+#popup.in { opacity: 1; transform: none; }
+#popup[data-kind="working"], #popup[data-kind="clean"], #popup[data-kind="empty"] { width: max-content; }
+
+/* the fix */
+.text { margin: 0; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-read); line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
+.text.was { color: var(--muted); }
+
+/* one action, then key hints */
+.bar { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-3) var(--sp-3); }
 .grow { flex: 1; }
-button { font: inherit; color: #c5cad1; background: #2a2e35; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
-button:hover { background: #343942; color: #fff; }
-button.go { background: #15c39a; color: #06281f; font-weight: 600; }
-button.go:hover { background: #2fd4a7; color: #06281f; }
-button:focus-visible { outline: 2px solid #8fe9d2; outline-offset: 1px; }
-kbd { font: 600 11px/1 inherit; margin-left: 6px; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); }
-.line { display: flex; align-items: center; gap: 10px; padding: 13px 16px; }
-.line.good { color: #4fe0b6; }
-.line.bad { color: #ff7b6b; }
-.spin { width: 12px; height: 12px; border-radius: 50%; background: #15c39a; animation: pulse 0.8s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+button.go { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--control-h); padding: 0 var(--sp-3); border-radius: var(--r-control); background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button.go:hover { filter: brightness(1.08); }
+kbd { background: rgb(255 255 255 / 0.1); }
+button.go kbd { background: rgb(6 40 31 / 0.16); color: inherit; }
+.hints { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--muted); font-size: var(--fs-small); }
+.hints kbd:not(:first-child) { margin-left: var(--sp-2); }
+
+/* one-line states */
+.line { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--input-h); padding: 0 var(--sp-3); white-space: nowrap; }
+.line.good { color: var(--ins); }
+.line.bad { padding: var(--sp-2) var(--sp-3); color: var(--bad); white-space: normal; }
+.spin { width: var(--sp-4); height: var(--sp-4); border: 2px solid var(--fill); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Browser-only demo backdrop: a fake document with a selection under the popup. */
 body.demo { background: #fff; padding: 28px 40px; overflow: visible; }

@@ -1,0 +1,64 @@
+/* Frammarly design tokens. Every size, radius, type size and colour in the
+   panel and the popup comes from here; nothing else hard-codes a value.
+
+   Spacing sits on a 4px grid:
+     --sp-1  4px   inside small things (kbd gaps, hairline offsets)
+     --sp-2  8px   between related items; gap between stacked blocks
+     --sp-3  12px  inside cards and controls (horizontal padding)
+     --sp-4  16px  panel padding; gap between sections
+     --sp-6  24px  empty states
+   Radius steps down as things nest: panel 12, card 8, control 6, chip 4. */
+
+:root {
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+
+  /* radius */
+  --r-chip: 4px;
+  --r-control: 6px;
+  --r-card: 8px;
+  --r-panel: 12px;
+
+  /* sizes */
+  --control-h: 28px; /* buttons, segmented controls, shortcut field */
+  --control-h-sm: 24px; /* buttons inside a line of text */
+  --input-h: 32px;
+  --row-h: 48px;
+
+  /* type */
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif;
+  --font-brand: "Edu VIC WA NT Hand", cursive;
+  --fs-micro: 11px; /* tags, timestamps, key caps */
+  --fs-small: 12px; /* secondary text, small buttons */
+  --fs-body: 13px;
+  --fs-read: 15px; /* text the user reads closely: the fix in the popup */
+  --fs-brand: 24px;
+  --lh: 1.4;
+
+  /* colour: light, dark */
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f7, #16181c); /* panel */
+  --card: light-dark(#ffffff, #1e2126); /* grouped rows, popup */
+  --fill: light-dark(#e6e9ed, #2a2e35); /* controls */
+  --edge: light-dark(#d9dde3, #2f343c); /* panel outline */
+  --line: light-dark(#eceef1, #16181c); /* dividers inside a card */
+  --ink: light-dark(#111418, #eceef1);
+  --muted: light-dark(#6b7480, #8f98a3);
+  --accent: light-dark(#0a8f6c, #2fd4a7);
+  --on-accent: light-dark(#ffffff, #06281f);
+  --bad: light-dark(#d93a2b, #ff7b6b);
+  --ins: light-dark(#0a7d5f, #4fe0b6); /* a changed word */
+  --ins-bg: light-dark(#d9f5ec, #143a30);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--fs-body) / var(--lh) var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+button, input { font: inherit; color: inherit; border: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd { font: 600 var(--fs-micro) / 1 var(--font); padding: var(--sp-1) 6px; border-radius: var(--r-chip); background: var(--card); color: var(--ink); }
+ins { color: var(--ins); background: var(--ins-bg); text-decoration: none; border-radius: var(--r-chip); padding: 0 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

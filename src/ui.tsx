@@ -12,14 +12,12 @@ export function Keys({ hotkey }: { hotkey: string }) {
   );
 }
 
-/** The corrected text, marked up like a proofread manuscript. */
-export function Markup({ original, corrected }: { original: string; corrected: string }) {
+/** The corrected text only, with the changed words marked. */
+export function Clean({ original, corrected }: { original: string; corrected: string }) {
   const ops = useMemo(() => diffWords(original, corrected), [original, corrected]);
   return (
-    <p className="marked">
-      {ops.map((o, i) =>
-        o.kind === "same" ? <span key={i}>{o.text}</span> : o.kind === "del" ? <del key={i}>{o.text}</del> : <ins key={i}>{o.text}</ins>,
-      )}
+    <p className="clean" title={corrected}>
+      {ops.map((o, i) => (o.kind === "same" ? <span key={i}>{o.text}</span> : o.kind === "ins" ? <ins key={i}>{o.text}</ins> : null))}
     </p>
   );
 }

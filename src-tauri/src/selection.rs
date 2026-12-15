@@ -61,11 +61,11 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
 }
 
 /// Wait until the clipboard holds some text (after a copy keystroke).
-pub async fn wait_for_clipboard_text(timeout: Duration) -> Option<String> {
+pub fn wait_for_clipboard_text(timeout: Duration) -> Option<String> {
     let step = Duration::from_millis(30);
     let mut waited = Duration::ZERO;
     while waited < timeout {
-        tokio::time::sleep(step).await;
+        std::thread::sleep(step);
         waited += step;
         if let Some(t) = clipboard_text() {
             if !t.is_empty() {

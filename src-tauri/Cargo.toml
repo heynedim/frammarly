@@ -13,14 +13,19 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+arboard = "3"
+enigo = "0.6"
+tauri-plugin-global-shortcut = "2"
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "io-util", "rt", "sync", "time"] }
+reqwest = { version = "0.12", features = ["stream"] }
+futures-util = "0.3"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
-# Needed once download.rs and selection.rs are wired in:
-# serde = { version = "1", features = ["derive"] }
-# serde_json = "1"
-# tokio = { version = "1", features = ["time", "fs", "io-util", "sync", "rt"] }
-# reqwest = { version = "0.12", features = ["json", "stream"] }
-# futures-util = "0.3"
-# sha2 = "0.10"
-# enigo = "0.6"
-# arboard = "3"
+# Reading the text box the user is typing in (watch.rs).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Com", "Win32_System_JobObjects", "Win32_System_Ole", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
