@@ -11,6 +11,8 @@ export interface Settings {
   autoReplace: boolean;
   /** Minutes without a fix before the model is unloaded from memory; 0 keeps it loaded. */
   unloadMinutes: number;
+  /** Ask GitHub now and then whether there is a newer version. */
+  checkUpdates: boolean;
 }
 
 export interface Language {
@@ -156,6 +158,41 @@ export const tray = {
   },
 };
 
+// ---------------------------------------------------------------- updates
+// Outside the desktop app, ?update=0.2.0 in the address stands in for a new
+// version so the notice can be designed in the browser.
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+}
+
+export const updates = {
+  /** The version that can be installed, or null when this one is the latest. */
+  check: async (): Promise<string | null> => {
+    if (!desktop) return new URLSearchParams(location.search).get("update");
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke<string | null>("check_update");
+  },
+  /** Download and install it. The app restarts when it is done. */
+  install: async (onProgress: (p: UpdateProgress) => void) => {
+    if (!desktop) {
+      for (let d = 0; d <= 20; d++) {
+        onProgress({ downloaded: d, total: 20 });
+        await sleep(120);
+      }
+      throw new Error("This is the browser preview; there is nothing to install.");
+    }
+    const [{ invoke }, { listen }] = await Promise.all([import("@tauri-apps/api/core"), import("@tauri-apps/api/event")]);
+    const un = await listen<UpdateProgress>("update-progress", (e) => onProgress(e.payload));
+    try {
+      await invoke("install_update");
+    } finally {
+      un();
+    }
+  },
+};
+
 // ---------------------------------------------------------------- mock
 
 const emit = (event: string, detail: unknown) =>
@@ -194,6 +231,7 @@ const m = {
     mode: "fix",
     autoReplace: false,
     unloadMinutes: 10,
+    checkUpdates: true,
     ...savedSettings(),
   } as Settings,
   models: [

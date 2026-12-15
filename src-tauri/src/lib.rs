@@ -12,6 +12,7 @@ mod engine;
 mod models;
 mod popup;
 mod selection;
+mod updater;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -47,6 +48,12 @@ fn set_hotkey(app: AppHandle, hotkey: String) -> Result<(), String> {
 /// icon takes focus away first, so without this the same click that closed
 /// the panel would open it again.
 static HIDDEN_AT: AtomicU64 = AtomicU64::new(0);
+
+/// When the panel was last shown. On the Mac a menu bar app is not the
+/// active app when its panel opens, and the panel can be told it lost focus
+/// before it has really got it; that must not close it again at once.
+#[cfg(target_os = "macos")]
+static SHOWN_AT: AtomicU64 = AtomicU64::new(0);
 
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -113,6 +120,8 @@ fn set_tray_state(app: AppHandle, last: State<LastFix>, state: TrayState) -> Res
 fn show_panel(app: &AppHandle) {
     let Some(panel) = app.get_webview_window("main") else { return };
     let _ = panel.move_window(Position::TrayCenter);
+    #[cfg(target_os = "macos")]
+    SHOWN_AT.store(now_ms(), Ordering::Relaxed);
     // The page restarts its opening animation on this.
     let _ = app.emit("panel-open", ());
     let _ = panel.show();
@@ -151,6 +160,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_positioner::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 // On release, not press: the keys must be up before the
@@ -180,6 +190,8 @@ pub fn run() {
             popup::popup_accept,
             popup::popup_copy,
             popup::popup_dismiss,
+            updater::check_update,
+            updater::install_update,
             engine::set_engine_config
         ])
         .setup(|app| {
@@ -191,6 +203,15 @@ pub fn run() {
             // A menu bar app: no Dock icon, no app menu.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            // A window belongs to the desktop it was made on. Without this the
+            // panel and the popup open there, out of sight, when the user is
+            // on another desktop or in a full-screen app.
+            #[cfg(target_os = "macos")]
+            for label in ["main", "overlay"] {
+                if let Some(window) = app.get_webview_window(label) {
+                    let _ = window.set_visible_on_all_workspaces(true);
+                }
+            }
             let menu = build_menu(app.handle(), &TrayState::default())?;
             let tray = TrayIconBuilder::with_id("main");
             #[cfg(target_os = "macos")]
@@ -233,6 +254,11 @@ pub fn run() {
             }
             match event {
                 WindowEvent::Focused(false) => {
+                    #[cfg(target_os = "macos")]
+                    if now_ms().saturating_sub(SHOWN_AT.load(Ordering::Relaxed)) < 400 {
+                        let _ = window.set_focus();
+                        return;
+                    }
                     HIDDEN_AT.store(now_ms(), Ordering::Relaxed);
                     let _ = window.hide();
                 }

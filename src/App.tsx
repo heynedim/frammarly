@@ -2,7 +2,7 @@
 // two options, then the last few fixes.
 
 import { useEffect, useState } from "react";
-import { api, on, tray, type HistoryItem, type Language, type Mode, type ModelInfo, type Progress, type Settings } from "./api";
+import { api, on, tray, type HistoryItem, type Language, type Mode, type ModelInfo, type Progress, type Settings, updates } from "./api";
 import { fromEvent } from "./hotkey";
 import { Clean, CopyButton, Keys, formatSize } from "./ui";
 
@@ -322,6 +322,18 @@ export default function App() {
         </nav>
       </header>
 
+      {newer && (
+        <div className="update" role="status">
+          <div className="label">
+            <strong>{installing === null ? `Version ${newer} is out` : `Installing ${newer}… ${Math.round(installing * 100)}%`}</strong>
+            {updateError ? <small className="bad">{updateError}</small> : <small>{installing === null ? "Frammarly restarts to finish." : "Frammarly restarts when it is done."}</small>}
+          </div>
+          <button className="btn primary" onClick={install} disabled={installing !== null}>
+            {updateError ? "Try again" : "Update"}
+          </button>
+        </div>
+      )}
+
       {tab === "recent" &&
         (history.length === 0 ? (
           <p className="empty">
@@ -444,6 +456,16 @@ export default function App() {
             </div>
             <span className="switch">
               <input type="checkbox" checked={settings.autoReplace} onChange={(e) => update({ autoReplace: e.target.checked })} />
+              <i />
+            </span>
+          </label>
+          <label className="row">
+            <div className="label">
+              <strong>Check for updates</strong>
+              <small>Asks GitHub for the latest version. Nothing else is sent.</small>
+            </div>
+            <span className="switch">
+              <input type="checkbox" checked={settings.checkUpdates} onChange={(e) => update({ checkUpdates: e.target.checked })} />
               <i />
             </span>
           </label>
