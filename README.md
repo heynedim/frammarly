@@ -58,6 +58,7 @@ Models are run by [llama.cpp](https://github.com/ggml-org/llama.cpp), which the 
 - **Shortcut**: any combination with Ctrl, Alt or Win.
 - **Mode**: *Fix only* keeps your wording. *Improve* is allowed to rephrase.
 - **Unload model**: free the model's memory after 5, 10 or 30 minutes without use, or never.
+- **Check for updates**: on by default. The app asks GitHub which version is the latest, when it starts and every six hours, and offers it in the panel; it installs nothing until you press Update. An update is only accepted if it is signed with this project's key. Switch it off and the app makes no request you did not start.
 
 ## What it is not good at
 
@@ -144,7 +145,7 @@ If the model did badly on some of them, say so. A model that is slow but good, o
 
 Fixes and improvements are welcome. A few rules keep this small and trustworthy:
 
-1. **Nothing leaves the computer.** No telemetry, no analytics, no "anonymous" usage counts, no calls to a hosted model. The only network requests are the downloads the user asks for. A pull request that adds any other request will not be merged, whatever it is for.
+1. **Nothing leaves the computer.** No telemetry, no analytics, no "anonymous" usage counts, no calls to a hosted model. The only network requests are the downloads the user asks for and the update check, which sends nothing about the user and can be switched off. A pull request that adds any other request will not be merged, whatever it is for.
 2. **Branch off `develop`, open the pull request into `develop`.** `master` is for releases only; a pull request into it will be asked to retarget.
 3. **One thing per pull request.** A fix and a refactor are two pull requests. Small ones get reviewed the same day; large ones wait.
 4. **Talk first for anything big.** If it is more than a few lines or changes how the app behaves, open an issue and wait for an answer before writing it. It saves you building something that will not go in.

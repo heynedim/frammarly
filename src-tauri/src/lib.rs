@@ -11,6 +11,7 @@ mod engine;
 mod models;
 mod popup;
 mod selection;
+mod updater;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -149,6 +150,7 @@ fn on_menu(app: &AppHandle, id: &str) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_positioner::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 // On release, not press: the keys must be up before the
@@ -176,6 +178,8 @@ pub fn run() {
             popup::popup_accept,
             popup::popup_copy,
             popup::popup_dismiss,
+            updater::check_update,
+            updater::install_update,
             engine::set_engine_config
         ])
         .setup(|app| {

@@ -41,12 +41,34 @@
         "focus": false
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5RDczMTY0Nzg5NTdBOUIKUldTYmVwVjRaREhYT2FNbGxxcjNUa3p0WmptcG9tTXZCb1AvUFJETkQyb2JFS292ZHZncUt3YWUK",
+      "endpoints": [
+        "https://github.com/heynedim/frammarly/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "dmg", "app"],
-    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "11.0" },
+    "publisher": "heynedim",
+    "createUpdaterArtifacts": true,
+    "targets": [
+      "nsis",
+      "dmg",
+      "app"
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
