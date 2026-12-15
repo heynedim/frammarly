@@ -4,15 +4,13 @@
 // switch model, settings, quit.
 // The hotkey flow (copy the selection, show the fix, paste it) is in popup.rs.
 // The model list and its downloads are in models.rs and download.rs;
-// engine.rs runs the model; watch.rs checks the sentence being typed.
+// engine.rs runs the model.
 
 mod download;
 mod engine;
 mod models;
 mod popup;
 mod selection;
-#[cfg(windows)]
-mod watch;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -31,15 +29,6 @@ use tauri_plugin_positioner::{Position, WindowExt};
 #[tauri::command]
 fn pause_hotkey(app: AppHandle) -> Result<(), String> {
     app.global_shortcut().unregister_all().map_err(|e| e.to_string())
-}
-
-/// The "Check while typing" switch. Only Windows can read other apps' text boxes so far.
-#[tauri::command]
-fn set_live_check(enabled: bool) {
-    #[cfg(windows)]
-    watch::set_live_check(enabled);
-    #[cfg(not(windows))]
-    let _ = enabled;
 }
 
 /// The hotkey until the UI sends the one from the settings.
@@ -187,7 +176,6 @@ pub fn run() {
             popup::popup_accept,
             popup::popup_copy,
             popup::popup_dismiss,
-            set_live_check,
             engine::set_engine_config
         ])
         .setup(|app| {
@@ -225,8 +213,6 @@ pub fn run() {
                 .build(app)?;
             // A hotkey another app already holds is not fatal; the General tab can pick another.
             let _ = app.global_shortcut().register(DEFAULT_HOTKEY);
-            #[cfg(windows)]
-            watch::start(app.handle().clone());
             engine::start_unloader(app.handle().clone());
             Ok(())
         })

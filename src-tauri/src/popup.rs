@@ -8,7 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State};
 
 use crate::{engine, selection};
 
@@ -25,14 +25,11 @@ struct PopupState {
     corrected: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     message: Option<String>,
-    /// Opened by pointing at the tick, not by the hotkey: the popup does
-    /// not take the keyboard, so it shows no key hints.
-    live: bool,
 }
 
 impl PopupState {
     fn of(kind: &'static str) -> Self {
-        PopupState { kind, original: None, corrected: None, message: None, live: false }
+        PopupState { kind, original: None, corrected: None, message: None }
     }
 }
 
@@ -47,8 +44,6 @@ struct Pending {
     cursor: PhysicalPosition<f64>,
     /// (original, corrected) when there is something to replace.
     fix: Option<(String, String)>,
-    /// Opened by the tick (watch.rs), which also does the replacing.
-    live: bool,
 }
 
 /// The popup currently on screen, if any.
@@ -121,7 +116,7 @@ fn run(app: &AppHandle) {
         // which macOS lets through only with this permission. The first
         // call also opens the system's own request for it.
         if !macos_accessibility_client::accessibility::application_is_trusted_with_prompt() {
-            *session.0.lock().unwrap() = Some(Pending { cursor, fix: None, live: false });
+            *session.0.lock().unwrap() = Some(Pending { cursor, fix: None });
             let message = "Frammarly needs the Accessibility permission to read and replace your selection. Allow it in System Settings, Privacy & Security, Accessibility, then press the shortcut again.";
             let _ = app.emit("popup", PopupState { message: Some(message.into()), ..PopupState::of("error") });
             return;
@@ -135,13 +130,13 @@ fn run(app: &AppHandle) {
     restore_clipboard(saved);
 
     let Some(original) = copied.filter(|t| !t.trim().is_empty()) else {
-        *session.0.lock().unwrap() = Some(Pending { cursor, fix: None, live: false });
+        *session.0.lock().unwrap() = Some(Pending { cursor, fix: None });
         let _ = app.emit("popup", PopupState::of("empty"));
         return;
     };
 
     // Show the spinner while the model works out the fix.
-    *session.0.lock().unwrap() = Some(Pending { cursor, fix: None, live: false });
+    *session.0.lock().unwrap() = Some(Pending { cursor, fix: None });
     let _ = app.emit("popup", PopupState::of("working"));
 
     let corrected = match engine::fix_blocking(app, &original) {
@@ -158,45 +153,18 @@ fn run(app: &AppHandle) {
         (PopupState { original: Some(original.clone()), corrected: Some(corrected.clone()), ..PopupState::of("done") }, Some((original, corrected)))
     };
 
-    *session.0.lock().unwrap() = Some(Pending { cursor, fix, live: false });
+    *session.0.lock().unwrap() = Some(Pending { cursor, fix });
     // The popup page draws this and answers with popup_resize, which shows the window.
     let _ = app.emit("popup", state);
 }
 
 /// Add a fix to the Recent tab and the tray menu.
-pub fn record(app: &AppHandle, original: &str, corrected: &str) {
+fn record(app: &AppHandle, original: &str, corrected: &str) {
     let _ = app.emit("fix-made", FixMade { original: original.to_owned(), corrected: corrected.to_owned() });
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
-/// Open the popup for a sentence the tick is offering to improve, above `anchor`.
-pub fn show_live(app: &AppHandle, anchor: PhysicalPosition<f64>, original: String, corrected: String) {
-    *app.state::<Session>().0.lock().unwrap() = Some(Pending { cursor: anchor, fix: Some((original.clone(), corrected.clone())), live: true });
-    let _ = app.emit("popup", PopupState { original: Some(original), corrected: Some(corrected), live: true, ..PopupState::of("done") });
-}
-
-#[cfg_attr(not(windows), allow(dead_code))]
-/// Whether the popup on screen is one the tick opened.
-pub fn live_open(app: &AppHandle) -> bool {
-    app.state::<Session>().0.lock().unwrap().as_ref().is_some_and(|p| p.live)
-}
-
-/// Show a window without giving it the keyboard, so the user keeps typing where they were.
-pub fn show_quietly(window: &WebviewWindow) {
-    #[cfg(windows)]
-    if let Ok(handle) = window.hwnd() {
-        use windows::Win32::Foundation::HWND;
-        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
-        unsafe {
-            let _ = ShowWindow(HWND(handle.0 as _), SW_SHOWNOACTIVATE);
-        }
-        return;
-    }
-    let _ = window.show();
-}
-
 /// Paste `text` into the app in front, then give the clipboard back.
-pub fn paste(text: &str) {
+fn paste(text: &str) {
     let saved = selection::clipboard_text();
     if selection::set_clipboard(text).is_ok() && selection::send_paste().is_ok() {
         // Give the app time to read the clipboard before it changes back.
@@ -260,16 +228,11 @@ pub fn popup_resize(app: AppHandle, session: State<Session>, height: f64) {
     let Some(pending) = guard.as_ref() else { return };
     let _ = overlay.set_size(LogicalSize::new(WIDTH, height));
     let _ = overlay.set_position(place(&app, pending.cursor, height));
-    // Only a fix the hotkey asked for needs the keyboard (Enter, C, Tab,
-    // Esc). The one-line notices and the tick's popup leave the user's
-    // app in front.
-    if pending.live {
-        show_quietly(&overlay);
-    } else {
-        let _ = overlay.show();
-        if pending.fix.is_some() {
-            let _ = overlay.set_focus();
-        }
+    let _ = overlay.show();
+    // Only a fix needs the keyboard (Enter, C, Tab, Esc); the one-line
+    // notices leave the user's app in front and close themselves.
+    if pending.fix.is_some() {
+        let _ = overlay.set_focus();
     }
 }
 
@@ -290,14 +253,8 @@ pub fn popup_copy(app: AppHandle, session: State<Session>) {
 /// in front again, then paste. One paste is one Ctrl+Z in that app.
 #[tauri::command]
 pub fn popup_accept(app: AppHandle, session: State<Session>) {
-    let (fix, live) = session.0.lock().unwrap().as_ref().map_or((None, false), |p| (p.fix.clone(), p.live));
+    let fix = session.0.lock().unwrap().as_ref().and_then(|p| p.fix.clone());
     close(&app);
-    if live {
-        // The tick knows which sentence this was; it selects and replaces it.
-        #[cfg(windows)]
-        crate::watch::accept();
-        return;
-    }
     let Some((_, corrected)) = fix else { return };
     thread::spawn(move || {
         // Time for the user's app to be in front again.

@@ -55,9 +55,9 @@ function render(s: PopupState) {
     root.innerHTML = `
       <p class="text" id="text">${fixed(s)}</p>
       <div class="bar">
-        <button id="accept" class="go">Replace${s.live ? "" : " <kbd>Enter</kbd>"}</button>
+        <button id="accept" class="go">Replace <kbd>Enter</kbd></button>
         <span class="grow"></span>
-        ${s.live ? "" : `<span class="hints"><kbd>Tab</kbd> original <kbd>C</kbd> copy <kbd>Esc</kbd> close</span>`}
+        <span class="hints"><kbd>Tab</kbd> original <kbd>C</kbd> copy <kbd>Esc</kbd> close</span>
       </div>`;
     document.getElementById("accept")!.onclick = () => leave(api.popupAccept);
   }

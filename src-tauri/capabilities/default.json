@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The panel, the popup and the tick",
-  "windows": ["main", "overlay", "badge"],
+  "description": "The panel and the popup",
+  "windows": ["main", "overlay"],
   "permissions": ["core:default"]
 }

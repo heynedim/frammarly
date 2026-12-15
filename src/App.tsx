@@ -18,9 +18,6 @@ const tabs: [Tab, string][] = [
   ["general", "General"],
 ];
 
-/** Checking while typing reads other apps' text boxes, which only the Windows build can do. */
-const ON_WINDOWS = navigator.userAgent.includes("Windows");
-
 /** Choices for unloading the model: minutes of no use, and the label. */
 const UNLOAD: [number, string][] = [[5, "5 min"], [10, "10 min"], [30, "30 min"], [0, "Never"]];
 
@@ -133,11 +130,6 @@ export default function App() {
   useEffect(() => {
     if (modelId !== undefined && mode && unloadMinutes !== undefined) tray.setEngine({ modelId, mode, unloadMinutes });
   }, [modelId, mode, unloadMinutes]);
-
-  const liveCheck = settings?.liveCheck;
-  useEffect(() => {
-    if (liveCheck !== undefined) tray.setLiveCheck(liveCheck);
-  }, [liveCheck]);
 
   // The opening animation plays every time the panel is shown.
   useEffect(() => {
@@ -358,18 +350,6 @@ export default function App() {
               ))}
             </div>
           </div>
-          {ON_WINDOWS && (
-            <label className="row">
-              <div className="label">
-                <strong>Check while typing</strong>
-                <small>Experimental. A green tick by the cursor offers a better sentence.</small>
-              </div>
-              <span className="switch">
-                <input type="checkbox" checked={settings.liveCheck} onChange={(e) => update({ liveCheck: e.target.checked })} />
-                <i />
-              </span>
-            </label>
-          )}
           <label className="row">
             <div className="label">
               <strong>Replace without asking</strong>

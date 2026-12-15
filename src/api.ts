@@ -9,8 +9,6 @@ export interface Settings {
   modelId: string;
   mode: Mode;
   autoReplace: boolean;
-  /** Check the sentence being typed and offer a better one next to the caret. */
-  liveCheck: boolean;
   /** Minutes without a fix before the model is unloaded from memory; 0 keeps it loaded. */
   unloadMinutes: number;
 }
@@ -52,8 +50,6 @@ export interface PopupState {
   original?: string;
   corrected?: string;
   message?: string;
-  /** Opened by the tick while typing: no keyboard, so no key hints. */
-  live?: boolean;
 }
 
 export interface HistoryItem extends Correction {
@@ -131,11 +127,6 @@ export const tray = {
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("set_engine_config", { config });
   },
-  setLiveCheck: async (enabled: boolean) => {
-    if (!desktop) return;
-    const { invoke } = await import("@tauri-apps/api/core");
-    await invoke("set_live_check", { enabled });
-  },
   /** Let go of the hotkey while a new one is being chosen. */
   pauseHotkey: async () => {
     if (!desktop) return;
@@ -167,12 +158,9 @@ const savedSettings = (): Partial<Settings> => {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
     // Settings saved by an earlier version: the old default shortcut moves
-    // to the new one, and the tick, which was on by default then, is off
-    // until it is turned on again.
-    if (saved.v !== 2) {
-      if (saved.hotkey === "Ctrl+KeyG") delete saved.hotkey;
-      delete saved.liveCheck;
-    }
+    // to the new one, and a setting that no longer exists is dropped.
+    if (saved.v !== 2 && saved.hotkey === "Ctrl+KeyG") delete saved.hotkey;
+    delete saved.liveCheck;
     delete saved.v;
     return saved;
   } catch {
@@ -194,7 +182,6 @@ const m = {
     modelId: "qwen3.5-0.8b-q4",
     mode: "fix",
     autoReplace: false,
-    liveCheck: false,
     unloadMinutes: 10,
     ...savedSettings(),
   } as Settings,

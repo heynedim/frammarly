@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/readme_logo.png" width="96" alt="Frammarly logo"></p>
+<p align="center"><img src="assets/readme_logo.png" width="128" alt="Frammarly logo"></p>
 
 # Frammarly
 
@@ -58,7 +58,6 @@ Models are run by [llama.cpp](https://github.com/ggml-org/llama.cpp), which the 
 - **Shortcut**: any combination with Ctrl, Alt or Win.
 - **Mode**: *Fix only* keeps your wording. *Improve* is allowed to rephrase.
 - **Unload model**: free the model's memory after 5, 10 or 30 minutes without use, or never.
-- **Check while typing** (Windows only, experimental, off by default): shows a small tick next to the cursor when the sentence you just typed can be better.
 
 ## What it is not good at
 
@@ -88,7 +87,6 @@ It is a [Tauri 2](https://tauri.app) app: the panel and the popup are React and 
 - `popup.rs`: the hotkey, the popup and the replacing
 - `engine.rs`: starting llama.cpp and asking it for the fix
 - `models.rs` and `download.rs`: the catalog and the downloads
-- `watch.rs`: checking while you type
 - `catalog.json`: the list of models, if you want to add one
 
 ## Adding a model

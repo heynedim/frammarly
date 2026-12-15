@@ -39,21 +39,6 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "focus": false
-      },
-      {
-        "label": "badge",
-        "url": "badge.html",
-        "title": "Frammarly",
-        "width": 24,
-        "height": 24,
-        "visible": false,
-        "decorations": false,
-        "transparent": true,
-        "shadow": false,
-        "resizable": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "focus": false
       }
     ],
     "security": { "csp": null }
