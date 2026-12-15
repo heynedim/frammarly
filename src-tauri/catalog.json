@@ -1,0 +1,41 @@
+{
+  "engine": {
+    "repo": "ggml-org/llama.cpp",
+    "tag": "b13335"
+  },
+  "models": [
+    {
+      "id": "qwen3.5-0.8b-q4",
+      "name": "Qwen3.5 0.8B",
+      "note_tr": "En küçük ve en hızlı. 100+ dil.",
+      "note_en": "Smallest and fastest. 100+ languages.",
+      "filename": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "size": 532517120,
+      "recommended": true
+    },
+    {
+      "id": "gemma-3-1b-q4",
+      "name": "Gemma 3 1B",
+      "note_tr": "Biraz daha büyük. 140+ dil.",
+      "note_en": "A little larger. 140+ languages.",
+      "filename": "gemma-3-1b-it-Q4_K_M.gguf",
+      "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",
+      "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+      "size": 806058240,
+      "recommended": false
+    },
+    {
+      "id": "qwen3.5-0.8b-q8",
+      "name": "Qwen3.5 0.8B (Q8)",
+      "note_tr": "Aynı model, daha az sıkıştırılmış.",
+      "note_en": "Same model, less compressed.",
+      "filename": "Qwen3.5-0.8B-Q8_0.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf",
+      "sha256": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c",
+      "size": 811843840,
+      "recommended": false
+    }
+  ]
+}

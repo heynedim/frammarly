@@ -1,0 +1,26 @@
+/* Popup above the selection. Flat: one dark surface, no borders, no shadow. */
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif; color: #eceef1; user-select: none; cursor: default; }
+#popup { width: 440px; box-sizing: border-box; background: #1e2126; border-radius: 10px; overflow: hidden; }
+.text { margin: 0; padding: 14px 16px 12px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
+del { color: #ff7b6b; text-decoration: line-through; }
+ins { color: #4fe0b6; background: #143a30; text-decoration: none; border-radius: 3px; padding: 0 2px; }
+del + ins { margin-left: 3px; }
+.bar { display: flex; gap: 6px; padding: 8px; background: #16181c; }
+.grow { flex: 1; }
+button { font: inherit; color: #c5cad1; background: #2a2e35; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+button:hover { background: #343942; color: #fff; }
+button.go { background: #15c39a; color: #06281f; font-weight: 600; }
+button.go:hover { background: #2fd4a7; color: #06281f; }
+button:focus-visible { outline: 2px solid #8fe9d2; outline-offset: 1px; }
+kbd { font: 600 11px/1 inherit; margin-left: 6px; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); }
+.line { display: flex; align-items: center; gap: 10px; padding: 13px 16px; }
+.line.good { color: #4fe0b6; }
+.line.bad { color: #ff7b6b; }
+.spin { width: 12px; height: 12px; border-radius: 50%; background: #15c39a; animation: pulse 0.8s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Browser-only demo backdrop: a fake document with a selection under the popup. */
+body.demo { background: #fff; padding: 28px 40px; overflow: visible; }
+body.demo::after { content: "i dont know weather he have recieved you're email yet, can you checked it for me"; display: inline-block; margin-top: 10px; padding: 2px 0; font: 15px/1.5 Georgia, serif; color: #111; background: #bfeee0; }
