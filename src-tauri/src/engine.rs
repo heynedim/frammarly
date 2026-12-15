@@ -116,20 +116,18 @@ pub async fn unload(app: &AppHandle) {
 /// Stop the server now. Called when the app quits.
 pub fn shutdown(app: &AppHandle) {
     let engine = app.state::<Engine>();
-    let free = engine.server.try_lock();
-    if let Ok(mut server) = free {
-        stop(server.take());
-        return;
-    }
-    // A fix is running and holds the server. Windows ends it with the app
+    let stopped = engine.server.try_lock().map(|mut server| stop(server.take())).is_ok();
+    // If a fix is running it holds the server. Windows ends it with the app
     // (see tie_to_this_app); elsewhere it has to be told to go.
     #[cfg(unix)]
-    {
+    if !stopped {
         let pid = engine.pid.load(Ordering::Relaxed);
         if pid != 0 {
             let _ = Command::new("kill").arg(pid.to_string()).status();
         }
     }
+    #[cfg(not(unix))]
+    let _ = stopped;
 }
 
 /// Whether a model last used at `used` has sat idle long enough to be
@@ -365,6 +363,19 @@ fn alike(a: &str, b: &str) -> bool {
     row[b.len()] <= 2
 }
 
+/// The model's answer without what small models add around it.
+fn clean(answer: &str, original: &str) -> String {
+    // Thinking that slipped through anyway.
+    let answer = answer.rsplit("</think>").next().unwrap_or(answer).trim();
+    // Quotes put around the whole answer, when the text had none.
+    for (open, close) in [('"', '"'), ('“', '”'), ('\'', '\'')] {
+        if answer.len() > 1 && answer.starts_with(open) && answer.ends_with(close) && !original.starts_with(open) {
+            return answer[open.len_utf8()..answer.len() - close.len_utf8()].trim().to_owned();
+        }
+    }
+    answer.to_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,17 +446,4 @@ mod tests {
             false
         ));
     }
-}
-
-/// The model's answer without what small models add around it.
-fn clean(answer: &str, original: &str) -> String {
-    // Thinking that slipped through anyway.
-    let answer = answer.rsplit("</think>").next().unwrap_or(answer).trim();
-    // Quotes put around the whole answer, when the text had none.
-    for (open, close) in [('"', '"'), ('“', '”'), ('\'', '\'')] {
-        if answer.len() > 1 && answer.starts_with(open) && answer.ends_with(close) && !original.starts_with(open) {
-            return answer[open.len_utf8()..answer.len() - close.len_utf8()].trim().to_owned();
-        }
-    }
-    answer.to_owned()
 }
