@@ -173,24 +173,57 @@ fn paste(text: &str) {
     restore_clipboard(saved);
 }
 
+/// The part of a screen a window may cover, in physical pixels, and its scale.
+#[derive(Clone, Copy)]
+struct Area {
+    scale: f64,
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+}
+
+/// The screen the pointer is on, without its taskbar, Dock or menu bar.
+/// A pointer on the very edge can be on no screen at all as far as the system
+/// is concerned; then the nearest screen is used, so there is always one.
+fn screen_at(app: &AppHandle, cursor: PhysicalPosition<f64>) -> Option<Area> {
+    let area = |m: &tauri::Monitor| {
+        let (at, size) = (m.work_area().position, m.work_area().size);
+        Area { scale: m.scale_factor(), left: at.x as f64, top: at.y as f64, right: at.x as f64 + size.width as f64, bottom: at.y as f64 + size.height as f64 }
+    };
+    if let Ok(Some(m)) = app.monitor_from_point(cursor.x, cursor.y) {
+        return Some(area(&m));
+    }
+    let away = |a: &Area| {
+        let dx = (a.left - cursor.x).max(cursor.x - a.right).max(0.0);
+        let dy = (a.top - cursor.y).max(cursor.y - a.bottom).max(0.0);
+        dx * dx + dy * dy
+    };
+    let screens: Vec<Area> = app.available_monitors().ok()?.iter().map(area).collect();
+    screens.into_iter().min_by(|a, b| away(a).total_cmp(&away(b))).or_else(|| app.primary_monitor().ok().flatten().map(|m| area(&m)))
+}
+
+/// Room left between the popup and the edge of the screen, in logical pixels.
+const MARGIN: f64 = 8.0;
+
+/// The tallest a popup may be on this screen, in logical pixels.
+fn tallest(area: Area) -> f64 {
+    ((area.bottom - area.top) / area.scale - 2.0 * MARGIN).max(1.0)
+}
+
 /// Top-left corner for a popup of `height` logical pixels: just above the
 /// pointer, below it if there is no room, and always inside the screen.
-fn place(app: &AppHandle, cursor: PhysicalPosition<f64>, height: f64) -> PhysicalPosition<i32> {
-    let (scale, left, top, right, bottom) = match app.monitor_from_point(cursor.x, cursor.y) {
-        Ok(Some(m)) => {
-            let (x, y) = (m.position().x as f64, m.position().y as f64);
-            (m.scale_factor(), x, y, x + m.size().width as f64, y + m.size().height as f64)
-        }
-        _ => (1.0, f64::MIN, f64::MIN, f64::MAX, f64::MAX),
-    };
-    let (w, h) = (WIDTH * scale, height * scale);
-    let mut y = cursor.y - h - 16.0 * scale;
-    if y < top {
-        y = cursor.y + 24.0 * scale;
+fn place(area: Area, cursor: PhysicalPosition<f64>, height: f64) -> PhysicalPosition<i32> {
+    let s = area.scale;
+    let (w, h, margin) = (WIDTH * s, height * s, MARGIN * s);
+    let mut y = cursor.y - h - 16.0 * s;
+    if y < area.top + margin {
+        y = cursor.y + 24.0 * s;
     }
-    let x = (cursor.x - 24.0 * scale).min(right - w).max(left);
-    let y = y.min(bottom - h).max(top);
-    PhysicalPosition::new(x as i32, y as i32)
+    // max last: on a screen too small for the popup, its top-left corner is the part that stays visible.
+    let x = (cursor.x - 24.0 * s).min(area.right - margin - w).max(area.left + margin);
+    let y = y.min(area.bottom - margin - h).max(area.top + margin);
+    PhysicalPosition::new(x.round() as i32, y.round() as i32)
 }
 
 /// Hide the popup and forget what it was showing.
@@ -226,8 +259,18 @@ pub fn popup_resize(app: AppHandle, session: State<Session>, height: f64) {
     let Some(overlay) = app.get_webview_window("overlay") else { return };
     let guard = session.0.lock().unwrap();
     let Some(pending) = guard.as_ref() else { return };
-    let _ = overlay.set_size(LogicalSize::new(WIDTH, height));
-    let _ = overlay.set_position(place(&app, pending.cursor, height));
+    if let Some(area) = screen_at(&app, pending.cursor) {
+        let height = height.min(tallest(area));
+        // Onto the right screen first: a size in logical pixels is worked out
+        // with the scale of the screen the window is on, and the popup may
+        // have last been shown on a screen with another scale.
+        let at = place(area, pending.cursor, height);
+        let _ = overlay.set_position(at);
+        let _ = overlay.set_size(tauri::PhysicalSize::new((WIDTH * area.scale).round() as u32, (height * area.scale).round() as u32));
+        let _ = overlay.set_position(at);
+    } else {
+        let _ = overlay.set_size(LogicalSize::new(WIDTH, height));
+    }
     let _ = overlay.show();
     // Only a fix needs the keyboard (Enter, C, Tab, Esc); the one-line
     // notices leave the user's app in front and close themselves.
@@ -261,4 +304,42 @@ pub fn popup_accept(app: AppHandle, session: State<Session>) {
         thread::sleep(Duration::from_millis(if cfg!(target_os = "macos") { 250 } else { 150 }));
         paste(&corrected);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Wherever the pointer is, the whole popup is on the screen.
+    #[test]
+    fn the_popup_stays_on_the_screen() {
+        let screens = [
+            Area { scale: 1.0, left: 0.0, top: 0.0, right: 1920.0, bottom: 1040.0 },
+            Area { scale: 1.5, left: 0.0, top: 0.0, right: 2560.0, bottom: 1368.0 },
+            // A second screen to the left of and above the first one.
+            Area { scale: 2.0, left: -3840.0, top: -400.0, right: 0.0, bottom: 1700.0 },
+            Area { scale: 1.25, left: 1920.0, top: 38.0, right: 3286.0, bottom: 768.0 },
+        ];
+        for area in screens {
+            for height in [44.0, 160.0, 320.0, tallest(area)] {
+                for fx in [0.0, 0.01, 0.5, 0.99, 1.0] {
+                    for fy in [0.0, 0.01, 0.5, 0.99, 1.0] {
+                        let cursor = PhysicalPosition::new(area.left + (area.right - area.left) * fx, area.top + (area.bottom - area.top) * fy);
+                        let at = place(area, cursor, height);
+                        let (x, y) = (at.x as f64, at.y as f64);
+                        let (w, h) = (WIDTH * area.scale, height * area.scale);
+                        assert!(x >= area.left && y >= area.top && x + w <= area.right + 1.0 && y + h <= area.bottom + 1.0, "{x},{y} {w}x{h} in {},{} .. {},{}", area.left, area.top, area.right, area.bottom);
+                    }
+                }
+            }
+        }
+    }
+
+    /// It sits above the pointer when there is room, below it when there is not.
+    #[test]
+    fn above_the_pointer_or_else_below() {
+        let area = Area { scale: 1.0, left: 0.0, top: 0.0, right: 1920.0, bottom: 1040.0 };
+        assert!(place(area, PhysicalPosition::new(900.0, 600.0), 160.0).y + 160 <= 600);
+        assert!(place(area, PhysicalPosition::new(900.0, 60.0), 160.0).y > 60);
+    }
 }
