@@ -1,6 +1,6 @@
 [package]
 name = "project-grammar"
-version = "0.1.0"
+version = "0.1.1"
 description = "Hotkey grammar fixer that runs a small local model"
 edition = "2021"
 license = "MIT"
