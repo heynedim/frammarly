@@ -64,6 +64,18 @@ jobs:
           workspaces: src-tauri
           key: ${{ matrix.target }}
       - run: npm ci
+      # The files the in-app updater downloads have to be signed with the
+      # project's own key (free, made with "tauri signer generate"). Until that
+      # key is a repository secret the installers are still built; the
+      # release just carries nothing for the updater to find.
+      - name: No update key, so no update files
+        if: env.KEY == ''
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'),p='src-tauri/tauri.conf.json',c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.createUpdaterArtifacts=false;fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: this release has no update files, so installed copies will not be offered it."
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
