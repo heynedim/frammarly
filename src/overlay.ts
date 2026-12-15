@@ -50,7 +50,7 @@ function render(s: PopupState) {
     closeTimer = window.setTimeout(() => leave(api.popupDismiss), 1000);
   } else if (s.kind === "error") {
     root.innerHTML = `<div class="line bad">${esc(s.message ?? "Something went wrong.")}</div>`;
-    closeTimer = window.setTimeout(() => leave(api.popupDismiss), 4000);
+    closeTimer = window.setTimeout(() => leave(api.popupDismiss), 3000 + 50 * (s.message?.length ?? 0));
   } else {
     root.innerHTML = `
       <p class="text" id="text">${fixed(s)}</p>

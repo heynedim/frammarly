@@ -136,33 +136,47 @@ fn stop(server: Option<Server>) {
 
 /// Path of llama-server, downloading and unpacking the engine first if it is not there yet.
 pub async fn ensure(app: &AppHandle) -> Result<PathBuf, String> {
-    let (repo, tag, asset, sha256) = models::engine_release().ok_or("Running a model is only set up for Windows (x64) so far.")?;
+    let (repo, tag, asset, sha256) =
+        models::engine_release().ok_or("Running a model is not set up for this kind of computer yet (Windows, or a Mac with Apple silicon).")?;
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("engine").join(tag);
-    if let Some(exe) = find_server(&dir) {
+    if let Some(exe) = find_server(&dir, 3) {
         return Ok(exe);
     }
-    let zip = dir.with_extension("zip");
+    let archive = dir.with_file_name(asset);
     let url = format!("https://github.com/{repo}/releases/download/{tag}/{asset}");
-    download::download(&reqwest::Client::new(), &url, &zip, Some(sha256), &AtomicBool::new(false), |_, _| {}).await?;
-    let (from, to) = (zip.clone(), dir.clone());
-    tokio::task::spawn_blocking(move || -> Result<(), String> {
-        let file = std::fs::File::open(&from).map_err(|e| e.to_string())?;
-        zip::ZipArchive::new(file).map_err(|e| e.to_string())?.extract(&to).map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| e.to_string())??;
-    let _ = std::fs::remove_file(&zip);
-    find_server(&dir).ok_or_else(|| "The engine download has no llama-server in it.".to_owned())
+    download::download(&reqwest::Client::new(), &url, &archive, Some(sha256), &AtomicBool::new(false), |_, _| {}).await?;
+    let (from, to) = (archive.clone(), dir.clone());
+    tokio::task::spawn_blocking(move || unpack(&from, &to)).await.map_err(|e| e.to_string())??;
+    let _ = std::fs::remove_file(&archive);
+    find_server(&dir, 3).ok_or_else(|| "The engine download has no llama-server in it.".to_owned())
 }
 
-/// llama-server in `dir` or one folder below it.
-fn find_server(dir: &Path) -> Option<PathBuf> {
-    let name = if cfg!(windows) { "llama-server.exe" } else { "llama-server" };
-    let here = dir.join(name);
+/// Unpack the engine into `dir`. It is unpacked next to it first and moved
+/// into place at the end, so a half-unpacked engine is never mistaken for a whole one.
+fn unpack(archive: &Path, dir: &Path) -> Result<(), String> {
+    let staging = dir.with_extension("part");
+    let _ = std::fs::remove_dir_all(&staging);
+    let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
+    if archive.extension().is_some_and(|e| e == "zip") {
+        zip::ZipArchive::new(file).map_err(|e| e.to_string())?.extract(&staging).map_err(|e| e.to_string())?;
+    } else {
+        // .tar.gz, which also carries the "may be run" mark the Mac and Linux files need.
+        tar::Archive::new(flate2::read::GzDecoder::new(file)).unpack(&staging).map_err(|e| e.to_string())?;
+    }
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::rename(&staging, dir).map_err(|e| e.to_string())
+}
+
+/// llama-server in `dir` or up to `depth` folders below it.
+fn find_server(dir: &Path, depth: u8) -> Option<PathBuf> {
+    let here = dir.join(if cfg!(windows) { "llama-server.exe" } else { "llama-server" });
     if here.is_file() {
         return Some(here);
     }
-    std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path().join(name)).find(|p| p.is_file())
+    if depth == 0 {
+        return None;
+    }
+    std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).find_map(|p| find_server(&p, depth - 1))
 }
 
 async fn start(exe: &Path, model: &Path, model_id: &str) -> Result<Server, String> {

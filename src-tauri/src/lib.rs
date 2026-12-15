@@ -192,12 +192,20 @@ pub fn run() {
         ])
         .setup(|app| {
             // The tray icon is the bare mark, drawn light or dark to stand out on the taskbar.
+            // The Mac colours it itself (a "template" image), from the dark drawing.
             let dark_ui = app.get_webview_window("main").and_then(|w| w.theme().ok()).map(|t| t == Theme::Dark).unwrap_or(true);
-            let mark: &[u8] = if dark_ui { include_bytes!("../icons/tray-light.png") } else { include_bytes!("../icons/tray-dark.png") };
+            let mark: &[u8] =
+                if dark_ui && !cfg!(target_os = "macos") { include_bytes!("../icons/tray-light.png") } else { include_bytes!("../icons/tray-dark.png") };
+            // A menu bar app: no Dock icon, no app menu.
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let menu = build_menu(app.handle(), &TrayState::default())?;
-            TrayIconBuilder::with_id("main")
-                .icon(Image::from_bytes(mark)?)
-                .tooltip("Frammarly")
+            let tray = TrayIconBuilder::with_id("main");
+            #[cfg(target_os = "macos")]
+            let tray = tray.icon_templated(Image::from_bytes(mark)?);
+            #[cfg(not(target_os = "macos"))]
+            let tray = tray.icon(Image::from_bytes(mark)?);
+            tray.tooltip("Frammarly")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| on_menu(app, event.id.as_ref()))
@@ -246,6 +254,12 @@ pub fn run() {
                 _ => {}
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Frammarly");
+        .build(tauri::generate_context!())
+        .expect("error while running Frammarly")
+        // However the app ends, the model must not be left running.
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                engine::shutdown(app);
+            }
+        });
 }

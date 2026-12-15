@@ -13,6 +13,8 @@ body { overflow: hidden; background: transparent; }
 /* Opening: the panel grows up from the tray icon, then its blocks rise in
    one after the other. Quick: all of it is over in a quarter of a second. */
 #root { transform-origin: 50% 100%; }
+.mac #root { transform-origin: 50% 0; }
+.mac .app { margin-top: var(--sp-2); }
 #root.opening { animation: panel-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
 #root.opening .app > * { animation: block-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
 #root.opening .app > :nth-child(2) { animation-delay: 0.03s; }

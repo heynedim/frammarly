@@ -1,12 +1,25 @@
-<p align="center"><img src="assets/app_logo.png" width="96" alt="Frammarly logo"></p>
+<p align="center"><img src="assets/readme_logo.png" width="96" alt="Frammarly logo"></p>
 
 # Frammarly
 
-A grammar fixer that sits in the Windows tray and runs entirely on your own computer.
+A grammar fixer that sits in the Windows tray or the Mac menu bar and runs entirely on your own computer.
 
 Select some text in any app, press **Ctrl+H**, and a small popup shows the corrected version with the changed words in green. Press **Enter** and it replaces what you selected.
 
 There is no account and no subscription, and your text is not sent anywhere. The model is a file on your disk.
+
+## Install
+
+Get the file for your computer from the [Releases](https://github.com/heynedim/frammarly/releases) page.
+
+**Windows 10 and 11**: run the `setup.exe`. There is one for ordinary PCs (x64) and one for Snapdragon PCs (arm64). Windows may warn that it does not know the publisher; the installer is not signed.
+
+**Mac with Apple silicon** (M1 and later, macOS 11 or newer): open the `.dmg` and drag Frammarly to Applications. Two things happen the first time:
+
+1. The app is not notarized by Apple, so macOS refuses to open it. Open *System Settings → Privacy & Security*, scroll down and press *Open Anyway*. If macOS says the app is damaged instead, run `xattr -cr /Applications/Frammarly.app` in Terminal once.
+2. The first time you press the shortcut, macOS asks for the **Accessibility** permission. Frammarly needs it to copy your selection and paste the fix back; without it nothing happens. Allow it and press the shortcut again.
+
+Intel Macs are not supported: llama.cpp no longer publishes a build for them.
 
 ## Why I made it
 
@@ -14,7 +27,7 @@ I only ever used one thing in Grammarly: "fix this sentence". I did not want a b
 
 ## How it works
 
-1. Click the tray icon, open the **Model** tab and download a model. The first one you download becomes the one in use.
+1. Click the icon in the tray (Windows) or the menu bar (Mac), open the **Model** tab and download a model. The first one you download becomes the one in use.
 2. Select text anywhere: a mail, a chat box, a document.
 3. Press **Ctrl+H**. The popup appears next to your mouse pointer.
 4. **Enter** replaces the selection, **C** copies the fix, **Tab** shows the original while you hold it, **Esc** closes.
@@ -45,7 +58,7 @@ Models are run by [llama.cpp](https://github.com/ggml-org/llama.cpp), which the 
 - **Shortcut**: any combination with Ctrl, Alt or Win.
 - **Mode**: *Fix only* keeps your wording. *Improve* is allowed to rephrase.
 - **Unload model**: free the model's memory after 5, 10 or 30 minutes without use, or never.
-- **Check while typing** (experimental, off by default): shows a small tick next to the cursor when the sentence you just typed can be better.
+- **Check while typing** (Windows only, experimental, off by default): shows a small tick next to the cursor when the sentence you just typed can be better.
 
 ## What it is not good at
 
@@ -54,7 +67,8 @@ I would rather say this here than have you find out.
 - Small models make mistakes. The 0.8B one sometimes misses a capital letter or gets a tense wrong, more often outside English. If that bothers you, pick a bigger model.
 - A small model handed a question tends to answer it instead of correcting it. The app checks for that and shows an error rather than offering the answer as a "fix", but it means some texts need a second try or a bigger model.
 - It reads and replaces your selection through the clipboard (a simulated Ctrl+C and Ctrl+V). Your clipboard text is put back afterwards; a copied image or file is not.
-- Windows 10 and 11 on x64 only, for now. Most of the code is not Windows-specific, but nobody has built or tested it anywhere else.
+- The Mac version is new and has had far less use than the Windows one. If something is off there, please open an issue.
+- No Linux build yet. Nothing rules it out; nobody has done it.
 
 ## Build from source
 
@@ -65,7 +79,9 @@ npm install
 npm run tauri dev
 ```
 
-`npm run tauri build` makes the installer.
+`npm run tauri build` makes the installer. On a Mac you also need the Xcode command line tools (`xcode-select --install`).
+
+Every push is built and tested on Windows and macOS by [GitHub Actions](.github/workflows/ci.yml). Pushing a tag like `v0.2.0` builds the installers and puts them in a draft release ([release.yml](.github/workflows/release.yml)).
 
 It is a [Tauri 2](https://tauri.app) app: the panel and the popup are React and TypeScript in `src/`, everything else is Rust in `src-tauri/src/`:
 

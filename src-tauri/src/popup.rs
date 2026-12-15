@@ -57,6 +57,33 @@ pub struct Session(Mutex<Option<Pending>>);
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 
+/// On the Mac a window that takes the keyboard makes this app the active
+/// one, and closing it does not give the keyboard back. So the app the
+/// user was in is remembered when the hotkey fires and made active again
+/// when the popup closes.
+#[cfg(target_os = "macos")]
+mod front {
+    use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication, NSWorkspace};
+    use std::sync::atomic::{AtomicI32, Ordering};
+
+    static PID: AtomicI32 = AtomicI32::new(0);
+
+    pub fn remember() {
+        let app = NSWorkspace::sharedWorkspace().frontmostApplication();
+        PID.store(app.map_or(0, |a| a.processIdentifier()), Ordering::Relaxed);
+    }
+
+    pub fn restore() {
+        let pid = PID.load(Ordering::Relaxed);
+        if pid == 0 || pid as u32 == std::process::id() {
+            return;
+        }
+        if let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
+            app.activateWithOptions(NSApplicationActivationOptions::empty());
+        }
+    }
+}
+
 /// Put `text` back on the clipboard, or empty it if there was none.
 /// Only text survives: a copied image or file is lost to the hotkey.
 fn restore_clipboard(saved: Option<String>) {
@@ -85,6 +112,21 @@ fn run(app: &AppHandle) {
         return;
     }
     let cursor = app.cursor_position().unwrap_or(PhysicalPosition::new(0.0, 0.0));
+    let session = app.state::<Session>();
+
+    #[cfg(target_os = "macos")]
+    {
+        front::remember();
+        // Copying and pasting in other apps is done with simulated keys,
+        // which macOS lets through only with this permission. The first
+        // call also opens the system's own request for it.
+        if !macos_accessibility_client::accessibility::application_is_trusted_with_prompt() {
+            *session.0.lock().unwrap() = Some(Pending { cursor, fix: None, live: false });
+            let message = "Frammarly needs the Accessibility permission to read and replace your selection. Allow it in System Settings, Privacy & Security, Accessibility, then press the shortcut again.";
+            let _ = app.emit("popup", PopupState { message: Some(message.into()), ..PopupState::of("error") });
+            return;
+        }
+    }
 
     // Read the selection by copying it, then give the clipboard back.
     let saved = selection::clipboard_text();
@@ -92,7 +134,6 @@ fn run(app: &AppHandle) {
     let copied = selection::send_copy().ok().and_then(|_| selection::wait_for_clipboard_text(Duration::from_millis(500)));
     restore_clipboard(saved);
 
-    let session = app.state::<Session>();
     let Some(original) = copied.filter(|t| !t.trim().is_empty()) else {
         *session.0.lock().unwrap() = Some(Pending { cursor, fix: None, live: false });
         let _ = app.emit("popup", PopupState::of("empty"));
@@ -127,12 +168,14 @@ pub fn record(app: &AppHandle, original: &str, corrected: &str) {
     let _ = app.emit("fix-made", FixMade { original: original.to_owned(), corrected: corrected.to_owned() });
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// Open the popup for a sentence the tick is offering to improve, above `anchor`.
 pub fn show_live(app: &AppHandle, anchor: PhysicalPosition<f64>, original: String, corrected: String) {
     *app.state::<Session>().0.lock().unwrap() = Some(Pending { cursor: anchor, fix: Some((original.clone(), corrected.clone())), live: true });
     let _ = app.emit("popup", PopupState { original: Some(original), corrected: Some(corrected), live: true, ..PopupState::of("done") });
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// Whether the popup on screen is one the tick opened.
 pub fn live_open(app: &AppHandle) -> bool {
     app.state::<Session>().0.lock().unwrap().as_ref().is_some_and(|p| p.live)
@@ -188,6 +231,8 @@ pub fn close(app: &AppHandle) {
     if let Some(overlay) = app.get_webview_window("overlay") {
         let _ = overlay.hide();
     }
+    #[cfg(target_os = "macos")]
+    front::restore();
 }
 
 /// Close the popup with its fade: the page fades and then calls
@@ -255,7 +300,8 @@ pub fn popup_accept(app: AppHandle, session: State<Session>) {
     }
     let Some((_, corrected)) = fix else { return };
     thread::spawn(move || {
-        thread::sleep(Duration::from_millis(150));
+        // Time for the user's app to be in front again.
+        thread::sleep(Duration::from_millis(if cfg!(target_os = "macos") { 250 } else { 150 }));
         paste(&corrected);
     });
 }

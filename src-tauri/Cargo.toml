@@ -25,6 +25,14 @@ reqwest = { version = "0.12", features = ["stream"] }
 futures-util = "0.3"
 sha2 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+
+# Asking for the Accessibility permission, and handing the keyboard back
+# to the app the user was in (popup.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+macos-accessibility-client = "0.0.1"
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSRunningApplication"] }
 
 # Reading the text box the user is typing in (watch.rs).
 [target.'cfg(windows)'.dependencies]

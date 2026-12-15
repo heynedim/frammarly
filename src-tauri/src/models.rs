@@ -42,12 +42,13 @@ struct EngineAsset {
     sha256: String,
 }
 
-/// The llama.cpp release that runs the models.
+/// The llama.cpp release that runs the models, with its download for each
+/// kind of computer, keyed "<system>-<processor>" ("macos-aarch64").
 #[derive(Deserialize)]
 struct EngineEntry {
     repo: String,
     tag: String,
-    windows_x64: EngineAsset,
+    assets: HashMap<String, EngineAsset>,
 }
 
 #[derive(Deserialize)]
@@ -69,7 +70,8 @@ fn models_dir(app: &AppHandle) -> Result<PathBuf, String> {
 /// The engine download for this computer: (repository, tag, file, sha256).
 pub fn engine_release() -> Option<(&'static str, &'static str, &'static str, &'static str)> {
     let e = &catalog().engine;
-    cfg!(all(windows, target_arch = "x86_64")).then(|| (e.repo.as_str(), e.tag.as_str(), e.windows_x64.asset.as_str(), e.windows_x64.sha256.as_str()))
+    let mine = e.assets.get(&format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH))?;
+    Some((e.repo.as_str(), e.tag.as_str(), mine.asset.as_str(), mine.sha256.as_str()))
 }
 
 /// The file of a downloaded model.
