@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "bump": "node scripts/bump.mjs"
   },
   "dependencies": {
     "@fontsource/edu-vic-wa-nt-hand": "^5.3.1",

@@ -1,0 +1,33 @@
+# After every release, develop gets what master has, so the next piece of
+# work starts from the released code and develop never falls behind.
+name: Sync develop
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: master into develop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - name: Merge master into develop
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge-base --is-ancestor origin/master HEAD; then
+            echo "develop already has everything on master."
+            exit 0
+          fi
+          if ! git merge --no-edit origin/master -m "Merge master into develop"; then
+            echo "::error::master does not merge cleanly into develop. Merge it by hand: git checkout develop && git merge origin/master"
+            exit 1
+          fi
+          git push origin develop
