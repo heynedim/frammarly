@@ -23,7 +23,7 @@ Intel Macs are not supported: llama.cpp no longer publishes a build for them.
 
 ## Why I made it
 
-I only ever used one thing in Grammarly: "fix this sentence". I did not want a browser extension reading every page for that, or a monthly bill. Small open models have become good enough at spelling, grammar and punctuation that a 500 MB one on a laptop CPU does the job in about half a second per sentence. So this is that one feature and nothing else.
+I only ever wanted one thing from a writing assistant: "fix this sentence". I did not want a browser extension reading every page for that, or a monthly bill. Small open models have become good enough at spelling, grammar and punctuation that a 500 MB one on a laptop CPU does the job in about half a second per sentence. So this is that one feature and nothing else.
 
 ## How it works
 

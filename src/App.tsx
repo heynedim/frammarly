@@ -246,40 +246,48 @@ export default function App() {
       setTab(hasModel ? "recent" : "model");
     };
     return (
-      <main className="app">
-        <header className="top">
+      <main className="app hello">
+        <div className="hero">
+          {/* The mark from the logo, drawn here so it takes the theme's colours. */}
+          <svg className="mark" viewBox="0 0 512 512" aria-hidden="true">
+            <path className="f" d="M375 85H200L140 425M175 242h153" />
+            <path className="tick" d="M268 372l52 50 114-114" />
+          </svg>
           <h1>Frammarly</h1>
-        </header>
-        <section className="card welcome">
-          <h2>How it works</h2>
-          <ol>
-            <li>
-              <strong>Download a model.</strong> It runs on this computer; your text is not sent anywhere.
-            </li>
-            <li>
-              <strong>Select some text</strong> in any app.
-            </li>
-            <li>
-              <strong>
-                Press <Keys hotkey={settings.hotkey} />
-              </strong>{" "}
-              and the fixed text appears next to your pointer.
-            </li>
-            <li>
-              <strong>
-                Press <kbd>Enter</kbd>
-              </strong>{" "}
-              to replace what you selected. <kbd>Esc</kbd> closes.
-            </li>
-          </ol>
-        </section>
-        {ON_MAC && <p className="note">The first time you press the shortcut, macOS asks for the Accessibility permission. Frammarly needs it to copy your selection and paste the fix.</p>}
-        <p className="note">Frammarly stays in the {ON_MAC ? "menu bar" : "tray"}. Click its icon to open this panel again.</p>
-        <div className="foot">
-          <span />
+          <p>Fixes your writing in any app. Nothing leaves this computer.</p>
+        </div>
+        <ol className="steps">
+          <li>
+            <span className="n">1</span>
+            <div>
+              <strong>Download a model</strong>
+              <small>Once. It runs here, without the internet.</small>
+            </div>
+          </li>
+          <li>
+            <span className="n">2</span>
+            <div>
+              <strong>Select text and press</strong>
+              <small>{ON_MAC ? "macOS asks for Accessibility access once." : "In any app. The fix shows up by your pointer."}</small>
+            </div>
+            <Keys hotkey={settings.hotkey} />
+          </li>
+          <li>
+            <span className="n">3</span>
+            <div>
+              <strong>Replace it</strong>
+              <small>Or Esc to leave your text as it was.</small>
+            </div>
+            <span className="keys">
+              <kbd>Enter</kbd>
+            </span>
+          </li>
+        </ol>
+        <div className="hello-foot">
           <button className="btn primary" onClick={start}>
-            {hasModel ? "Got it" : "Choose a model"}
+            {hasModel ? "Get started" : "Choose a model"}
           </button>
+          <small>Frammarly lives in the {ON_MAC ? "menu bar" : "tray"}. Click its icon to come back here.</small>
         </div>
       </main>
     );
