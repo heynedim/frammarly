@@ -55,6 +55,11 @@ export default function App() {
   // null until the system has said whether the app starts with the computer.
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [autostartError, setAutostartError] = useState("");
+  // A newer version, once GitHub has been asked and has one.
+  const [newer, setNewer] = useState<string | null>(null);
+  // null when nothing is being installed, otherwise how far the download is (0 to 1).
+  const [installing, setInstalling] = useState<number | null>(null);
+  const [updateError, setUpdateError] = useState("");
   const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
@@ -150,6 +155,25 @@ export default function App() {
       setAutostart(!on);
       setAutostartError("The system did not allow this.");
     });
+  };
+
+  // Ask for a newer version when the app starts and every six hours after.
+  const checkUpdates = settings?.checkUpdates;
+  useEffect(() => {
+    if (!checkUpdates) return setNewer(null);
+    const ask = () => updates.check().then(setNewer, () => {});
+    ask();
+    const timer = setInterval(ask, 6 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [checkUpdates]);
+
+  const install = () => {
+    setUpdateError("");
+    setInstalling(0);
+    updates
+      .install((p) => setInstalling(p.total ? p.downloaded / p.total : 0))
+      .catch((e) => setUpdateError(String(e instanceof Error ? e.message : e)))
+      .finally(() => setInstalling(null));
   };
 
   // The opening animation plays every time the panel is shown.

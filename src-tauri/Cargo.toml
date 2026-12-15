@@ -1,6 +1,6 @@
 [package]
 name = "frammarly"
-version = "0.1.1"
+version = "0.1.2"
 description = "Better grammar, No Mistake, Nothing leaves your computer."
 authors = ["heynedim"]
 repository = "https://github.com/heynedim/frammarly"
