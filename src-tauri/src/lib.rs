@@ -6,6 +6,7 @@
 // The model list and its downloads are in models.rs and download.rs;
 // engine.rs runs the model.
 
+mod autostart;
 mod download;
 mod engine;
 mod models;
@@ -157,6 +158,7 @@ fn on_menu(app: &AppHandle, id: &str) {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -175,6 +177,8 @@ pub fn run() {
         .manage(models::Downloads::default())
         .manage(engine::Engine::default())
         .invoke_handler(tauri::generate_handler![
+            autostart::get_autostart,
+            autostart::set_autostart,
             set_tray_state,
             set_hotkey,
             pause_hotkey,

@@ -129,6 +129,17 @@ export const tray = {
     const { invoke } = await import("@tauri-apps/api/core");
     await invoke("set_engine_config", { config });
   },
+  /** Whether the app starts with the computer. The system keeps this, not the settings. */
+  getAutostart: async (): Promise<boolean> => {
+    if (!desktop) return localStorage.getItem("frammarly.mock.autostart") === "1";
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke<boolean>("get_autostart");
+  },
+  setAutostart: async (on: boolean) => {
+    if (!desktop) return localStorage.setItem("frammarly.mock.autostart", on ? "1" : "0");
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("set_autostart", { on });
+  },
   /** Let go of the hotkey while a new one is being chosen. */
   pauseHotkey: async () => {
     if (!desktop) return;

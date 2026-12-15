@@ -56,6 +56,7 @@ Models are run by [llama.cpp](https://github.com/ggml-org/llama.cpp), which the 
 ## Settings
 
 - **Shortcut**: any combination with Ctrl, Alt or Win.
+- **Start at login**: off by default. Turn it on and Frammarly is waiting in the tray after every restart.
 - **Mode**: *Fix only* keeps your wording. *Improve* is allowed to rephrase.
 - **Unload model**: free the model's memory after 5, 10 or 30 minutes without use, or never.
 - **Check for updates**: on by default. The app asks GitHub which version is the latest, when it starts and every six hours, and offers it in the panel; it installs nothing until you press Update. An update is only accepted if it is signed with this project's key. Switch it off and the app makes no request you did not start.
