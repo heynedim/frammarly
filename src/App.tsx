@@ -52,6 +52,9 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [hotkeyError, setHotkeyError] = useState("");
   const [tab, setTab] = useState<Tab>("recent");
+  // null until the system has said whether the app starts with the computer.
+  const [autostart, setAutostart] = useState<boolean | null>(null);
+  const [autostartError, setAutostartError] = useState("");
   const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
@@ -135,6 +138,19 @@ export default function App() {
   useEffect(() => {
     if (modelId !== undefined && mode && unloadMinutes !== undefined) tray.setEngine({ modelId, mode, unloadMinutes });
   }, [modelId, mode, unloadMinutes]);
+
+  useEffect(() => {
+    tray.getAutostart().then(setAutostart, () => setAutostart(false));
+  }, []);
+  // The switch moves at once and goes back if the system refuses.
+  const toggleAutostart = (on: boolean) => {
+    setAutostartError("");
+    setAutostart(on);
+    tray.setAutostart(on).catch(() => {
+      setAutostart(!on);
+      setAutostartError("The system did not allow this.");
+    });
+  };
 
   // The opening animation plays every time the panel is shown.
   useEffect(() => {
@@ -385,6 +401,16 @@ export default function App() {
               )}
             </button>
           </div>
+          <label className="row">
+            <div className="label">
+              <strong>Start at login</strong>
+              {autostartError ? <small className="bad">{autostartError}</small> : <small>{ON_MAC ? "Waits in the menu bar after you log in." : "Waits in the tray after you sign in."}</small>}
+            </div>
+            <span className="switch">
+              <input type="checkbox" checked={autostart ?? false} disabled={autostart === null} onChange={(e) => toggleAutostart(e.target.checked)} />
+              <i />
+            </span>
+          </label>
           <div className="row">
             <div className="label">
               <strong>Mode</strong>
