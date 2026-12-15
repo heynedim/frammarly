@@ -85,7 +85,7 @@ Every push is built and tested on Windows and macOS by [GitHub Actions](.github/
 It is a [Tauri 2](https://tauri.app) app: the panel and the popup are React and TypeScript in `src/`, everything else is Rust in `src-tauri/src/`:
 
 - `popup.rs`: the hotkey, the popup and the replacing
-- `engine.rs`: starting llama.cpp and asking it for the fix
+- `engine.rs`: starting llama.cpp, asking it for the fix, unloading it when idle
 - `models.rs` and `download.rs`: the catalog and the downloads
 - `catalog.json`: the list of models, if you want to add one
 
@@ -136,7 +136,20 @@ One model per pull request, titled `Add <model name>`. In the description:
 
 If the model did badly on some of them, say so. A model that is slow but good, or weak outside English, can still go in with an honest `note_en`.
 
-For anything other than a model (a bug, a feature), open an issue first if it is more than a few lines, so we agree on it before you write it.
+## Contributing
+
+Fixes and improvements are welcome. A few rules keep this small and trustworthy:
+
+1. **Nothing leaves the computer.** No telemetry, no analytics, no "anonymous" usage counts, no calls to a hosted model. The only network requests are the downloads the user asks for. A pull request that adds any other request will not be merged, whatever it is for.
+2. **One thing per pull request.** A fix and a refactor are two pull requests. Small ones get reviewed the same day; large ones wait.
+3. **Talk first for anything big.** If it is more than a few lines or changes how the app behaves, open an issue and wait for an answer before writing it. It saves you building something that will not go in.
+4. **It has to build and pass.** Run `npm run build` and `cargo test --manifest-path src-tauri/Cargo.toml` before you push. CI runs the same on Windows and macOS.
+5. **Say what you tested, and on what.** "Tried on Windows 11, Notepad and Chrome" is enough. If you could not test on one of the systems, say so; that is fine, hiding it is not.
+6. **No new dependency without a reason.** Say in the pull request what it is for and why the standard library or what is already here will not do.
+7. **Comments say why, not what.** The code already says what.
+8. **Be decent.** Disagree about the code as much as you like; leave the person out of it.
+
+When you report a bug, include your system, the model you were using, and the exact text that went wrong if you can share it. "It fixed it wrong" cannot be acted on; the sentence and what came back can.
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -18,6 +18,10 @@ const tabs: [Tab, string][] = [
   ["general", "General"],
 ];
 
+/** Set once the welcome has been read; it is shown only until then. */
+const WELCOMED_KEY = "frammarly.welcomed";
+const ON_MAC = navigator.userAgent.includes("Mac");
+
 /** Choices for unloading the model: minutes of no use, and the label. */
 const UNLOAD: [number, string][] = [[5, "5 min"], [10, "10 min"], [30, "30 min"], [0, "Never"]];
 
@@ -48,6 +52,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [hotkeyError, setHotkeyError] = useState("");
   const [tab, setTab] = useState<Tab>("recent");
+  const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
   const reloadHistory = () => api.getHistory().then(setHistory);
@@ -231,6 +236,54 @@ export default function App() {
       </div>
     );
   };
+
+  // The first time the app is opened: how it works, before anything else.
+  if (!welcomed) {
+    const hasModel = models.some((x) => x.downloaded);
+    const start = () => {
+      localStorage.setItem(WELCOMED_KEY, "1");
+      setWelcomed(true);
+      setTab(hasModel ? "recent" : "model");
+    };
+    return (
+      <main className="app">
+        <header className="top">
+          <h1>Frammarly</h1>
+        </header>
+        <section className="card welcome">
+          <h2>How it works</h2>
+          <ol>
+            <li>
+              <strong>Download a model.</strong> It runs on this computer; your text is not sent anywhere.
+            </li>
+            <li>
+              <strong>Select some text</strong> in any app.
+            </li>
+            <li>
+              <strong>
+                Press <Keys hotkey={settings.hotkey} />
+              </strong>{" "}
+              and the fixed text appears next to your pointer.
+            </li>
+            <li>
+              <strong>
+                Press <kbd>Enter</kbd>
+              </strong>{" "}
+              to replace what you selected. <kbd>Esc</kbd> closes.
+            </li>
+          </ol>
+        </section>
+        {ON_MAC && <p className="note">The first time you press the shortcut, macOS asks for the Accessibility permission. Frammarly needs it to copy your selection and paste the fix.</p>}
+        <p className="note">Frammarly stays in the {ON_MAC ? "menu bar" : "tray"}. Click its icon to open this panel again.</p>
+        <div className="foot">
+          <span />
+          <button className="btn primary" onClick={start}>
+            {hasModel ? "Got it" : "Choose a model"}
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="app">

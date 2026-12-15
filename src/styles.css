@@ -32,6 +32,12 @@ h2 { margin: var(--sp-2) 0 0; padding: 0 var(--sp-1); color: var(--muted); font-
 .spinner { width: var(--sp-4); height: var(--sp-4); border: 2px solid var(--fill); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .note { margin: 0; padding: 0 var(--sp-1); color: var(--muted); font-size: var(--fs-small); }
+.welcome { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+.welcome h2 { padding: 0 0 var(--sp-2); }
+.welcome ol { display: flex; flex-direction: column; gap: var(--sp-3); margin: 0; padding-left: var(--sp-6); line-height: 1.5; }
+.welcome li::marker { color: var(--muted); font-weight: 600; }
+.welcome kbd { background: var(--fill); }
+.welcome .keys { display: inline-flex; vertical-align: middle; }
 .foot { display: flex; align-items: center; justify-content: space-between; min-height: var(--control-h-sm); padding-right: var(--sp-1); }
 .empty { margin: 0; padding: var(--sp-6) var(--sp-3); text-align: center; color: var(--muted); }
 .empty kbd { background: var(--fill); }

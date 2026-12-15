@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -41,6 +41,9 @@ pub struct Engine {
     config: Mutex<Config>,
     /// Held for the whole of a fix, so fixes run one at a time.
     server: tokio::sync::Mutex<Option<Server>>,
+    /// The server's process id, or 0. Lets the app stop it on the way out
+    /// even while a fix holds `server`.
+    pid: AtomicU32,
 }
 
 #[tauri::command]
@@ -86,7 +89,9 @@ pub async fn fix(app: &AppHandle, text: &str) -> Result<String, String> {
     }
     if server.is_none() {
         let exe = ensure(app).await?;
-        *server = Some(start(&exe, &model, &config.model_id).await?);
+        let started = start(&exe, &model, &config.model_id).await?;
+        engine.pid.store(started.child.id(), Ordering::Relaxed);
+        *server = Some(started);
     }
     let running = server.as_mut().unwrap();
     let improve = config.mode == "improve";
@@ -95,21 +100,42 @@ pub async fn fix(app: &AppHandle, text: &str) -> Result<String, String> {
     answer
 }
 
-/// `fix` for the plain threads the hotkey and the tick run on.
+/// `fix` for the plain thread the hotkey runs on.
 pub fn fix_blocking(app: &AppHandle, text: &str) -> Result<String, String> {
     tauri::async_runtime::block_on(fix(app, text))
 }
 
 /// Take the model out of memory now. Its file is then free to be deleted.
 pub async fn unload(app: &AppHandle) {
-    stop(app.state::<Engine>().server.lock().await.take());
+    let engine = app.state::<Engine>();
+    let mut server = engine.server.lock().await;
+    stop(server.take());
+    engine.pid.store(0, Ordering::Relaxed);
 }
 
 /// Stop the server now. Called when the app quits.
 pub fn shutdown(app: &AppHandle) {
-    if let Ok(mut server) = app.state::<Engine>().server.try_lock() {
+    let engine = app.state::<Engine>();
+    let free = engine.server.try_lock();
+    if let Ok(mut server) = free {
         stop(server.take());
+        return;
     }
+    // A fix is running and holds the server. Windows ends it with the app
+    // (see tie_to_this_app); elsewhere it has to be told to go.
+    #[cfg(unix)]
+    {
+        let pid = engine.pid.load(Ordering::Relaxed);
+        if pid != 0 {
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        }
+    }
+}
+
+/// Whether a model last used at `used` has sat idle long enough to be
+/// unloaded. `minutes` is the General tab's choice; 0 means never.
+fn idle_out(used: Instant, minutes: u64, now: Instant) -> bool {
+    minutes > 0 && now.saturating_duration_since(used) >= Duration::from_secs(minutes * 60)
 }
 
 /// Unload the model once it has sat unused for the chosen time.
@@ -120,8 +146,9 @@ pub fn start_unloader(app: AppHandle) {
             let engine = app.state::<Engine>();
             let minutes = engine.config.lock().unwrap().unload_minutes;
             let mut server = engine.server.lock().await;
-            if minutes > 0 && server.as_ref().is_some_and(|s| s.used.elapsed() >= Duration::from_secs(minutes * 60)) {
+            if server.as_ref().is_some_and(|s| idle_out(s.used, minutes, Instant::now())) {
                 stop(server.take());
+                engine.pid.store(0, Ordering::Relaxed);
             }
         }
     });
@@ -340,7 +367,55 @@ fn alike(a: &str, b: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::same_text;
+    use super::*;
+
+    #[test]
+    fn unloads_only_after_the_chosen_time() {
+        let now = Instant::now();
+        let ago = |minutes: u64| now - Duration::from_secs(minutes * 60);
+        assert!(!idle_out(ago(4), 5, now));
+        assert!(idle_out(ago(5), 5, now));
+        assert!(idle_out(ago(31), 30, now));
+        assert!(!idle_out(ago(29), 30, now));
+        // "Never" keeps it however long it has been.
+        assert!(!idle_out(ago(600), 0, now));
+    }
+
+    /// The real thing: load the model that is on this computer, get a fix
+    /// out of it, unload it, and see that the process and its port are gone.
+    /// Needs the engine and a model downloaded through the app, so it only
+    /// runs when asked for: cargo test -- --ignored
+    #[test]
+    #[ignore = "needs a model and the engine downloaded through the app"]
+    fn loads_fixes_and_unloads() {
+        let data = dirs_data().join("com.nedim.frammarly");
+        let exe = find_server(&data.join("engine"), 4).expect("engine downloaded");
+        let model = std::fs::read_dir(data.join("models"))
+            .expect("models folder")
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|e| e == "gguf"))
+            .expect("a model downloaded");
+
+        tauri::async_runtime::block_on(async {
+            let server = start(&exe, &model, "test").await.expect("model loads");
+            let (port, pid) = (server.port, server.child.id());
+            let fixed = ask(port, FIX, false, "its says no mistake but there is many mistake in this sentense").await.expect("a fix");
+            assert_ne!(fixed, "its says no mistake but there is many mistake in this sentense");
+
+            stop(Some(server));
+            let alive = reqwest::Client::new().get(format!("http://127.0.0.1:{port}/health")).timeout(Duration::from_secs(2)).send().await;
+            assert!(alive.is_err(), "the server (pid {pid}) still answers after being stopped");
+        });
+    }
+
+    fn dirs_data() -> PathBuf {
+        if cfg!(windows) {
+            PathBuf::from(std::env::var("APPDATA").unwrap())
+        } else {
+            PathBuf::from(std::env::var("HOME").unwrap()).join("Library/Application Support")
+        }
+    }
 
     #[test]
     fn corrections_pass() {
