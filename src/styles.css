@@ -56,6 +56,12 @@ h2 { margin: var(--sp-2) 0 0; padding: 0 var(--sp-1); color: var(--muted); font-
 /* ---- cards and rows */
 .card { background: var(--card); border-radius: var(--r-card); overflow: hidden; }
 .card > * + * { border-top: 1px solid var(--line); }
+/* ---- a newer version */
+.update { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--row-h); padding: var(--sp-2) var(--sp-3); background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-radius: var(--r-card); }
+.update .label { display: flex; flex-direction: column; min-width: 0; }
+.update small { color: var(--muted); font-size: var(--fs-small); }
+.update small.bad { color: var(--bad); }
+
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--row-h); padding: var(--sp-2) var(--sp-3); }
 label.row { cursor: pointer; }
 .label { min-width: 0; }
@@ -71,6 +77,7 @@ small.langs b { margin-right: var(--sp-1); color: var(--ink); font-weight: 600; 
 .btn:hover { filter: brightness(0.96); }
 .btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.5; cursor: default; }
 .btn.quiet { background: none; color: var(--muted); }
 .btn.quiet:hover { color: var(--ink); filter: none; }
 /* small buttons: beside a line of text, and under a card */

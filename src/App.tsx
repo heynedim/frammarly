@@ -2,7 +2,7 @@
 // two options, then the last few fixes.
 
 import { useEffect, useState } from "react";
-import { api, on, tray, type HistoryItem, type Language, type Mode, type ModelInfo, type Progress, type Settings } from "./api";
+import { api, on, tray, type HistoryItem, type Language, type Mode, type ModelInfo, type Progress, type Settings, updates } from "./api";
 import { fromEvent } from "./hotkey";
 import { Clean, CopyButton, Keys, formatSize } from "./ui";
 
@@ -52,6 +52,11 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [hotkeyError, setHotkeyError] = useState("");
   const [tab, setTab] = useState<Tab>("recent");
+  // A newer version, once GitHub has been asked and has one.
+  const [newer, setNewer] = useState<string | null>(null);
+  // null when nothing is being installed, otherwise how far the download is (0 to 1).
+  const [installing, setInstalling] = useState<number | null>(null);
+  const [updateError, setUpdateError] = useState("");
   const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
@@ -135,6 +140,25 @@ export default function App() {
   useEffect(() => {
     if (modelId !== undefined && mode && unloadMinutes !== undefined) tray.setEngine({ modelId, mode, unloadMinutes });
   }, [modelId, mode, unloadMinutes]);
+
+  // Ask for a newer version when the app starts and every six hours after.
+  const checkUpdates = settings?.checkUpdates;
+  useEffect(() => {
+    if (!checkUpdates) return setNewer(null);
+    const ask = () => updates.check().then(setNewer, () => {});
+    ask();
+    const timer = setInterval(ask, 6 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [checkUpdates]);
+
+  const install = () => {
+    setUpdateError("");
+    setInstalling(0);
+    updates
+      .install((p) => setInstalling(p.total ? p.downloaded / p.total : 0))
+      .catch((e) => setUpdateError(String(e instanceof Error ? e.message : e)))
+      .finally(() => setInstalling(null));
+  };
 
   // The opening animation plays every time the panel is shown.
   useEffect(() => {
@@ -306,6 +330,18 @@ export default function App() {
         </nav>
       </header>
 
+      {newer && (
+        <div className="update" role="status">
+          <div className="label">
+            <strong>{installing === null ? `Version ${newer} is out` : `Installing ${newer}… ${Math.round(installing * 100)}%`}</strong>
+            {updateError ? <small className="bad">{updateError}</small> : <small>{installing === null ? "Frammarly restarts to finish." : "Frammarly restarts when it is done."}</small>}
+          </div>
+          <button className="btn primary" onClick={install} disabled={installing !== null}>
+            {updateError ? "Try again" : "Update"}
+          </button>
+        </div>
+      )}
+
       {tab === "recent" &&
         (history.length === 0 ? (
           <p className="empty">
@@ -418,6 +454,16 @@ export default function App() {
             </div>
             <span className="switch">
               <input type="checkbox" checked={settings.autoReplace} onChange={(e) => update({ autoReplace: e.target.checked })} />
+              <i />
+            </span>
+          </label>
+          <label className="row">
+            <div className="label">
+              <strong>Check for updates</strong>
+              <small>Asks GitHub for the latest version. Nothing else is sent.</small>
+            </div>
+            <span className="switch">
+              <input type="checkbox" checked={settings.checkUpdates} onChange={(e) => update({ checkUpdates: e.target.checked })} />
               <i />
             </span>
           </label>
