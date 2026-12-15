@@ -392,6 +392,42 @@ mod tests {
         assert!(!idle_out(ago(600), 0, now));
     }
 
+    /// The engine arrives as a .zip on Windows: it has to come out whole,
+    /// and an entry that names a path outside the folder must not be written there.
+    #[test]
+    fn unpacks_a_zip_and_nothing_outside_it() {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("frammarly-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let archive = root.join("engine.zip");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("bin/llama-server.exe", options).unwrap();
+        zip.write_all(b"engine").unwrap();
+        zip.start_file("../../escaped.txt", options).unwrap();
+        zip.write_all(b"out").unwrap();
+        zip.finish().unwrap();
+
+        let dir = root.join("a").join("b").join("engine");
+        std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
+        // Either the bad entry is refused with the whole archive, or it is skipped.
+        let unpacked = unpack(&archive, &dir);
+        assert!(!root.join("a").join("escaped.txt").exists() && !root.join("escaped.txt").exists());
+        if unpacked.is_ok() {
+            assert_eq!(std::fs::read(dir.join("bin").join("llama-server.exe")).unwrap(), b"engine");
+        }
+
+        // A clean archive comes out whole.
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+        zip.start_file("bin/llama-server.exe", options).unwrap();
+        zip.write_all(b"engine").unwrap();
+        zip.finish().unwrap();
+        unpack(&archive, &dir).unwrap();
+        assert_eq!(std::fs::read(dir.join("bin").join("llama-server.exe")).unwrap(), b"engine");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The real thing: load the model that is on this computer, get a fix
     /// out of it, unload it, and see that the process and its port are gone.
     /// Needs the engine and a model downloaded through the app, so it only

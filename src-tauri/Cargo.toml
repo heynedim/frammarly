@@ -1,12 +1,14 @@
 [package]
-name = "project-grammar"
+name = "frammarly"
 version = "0.1.1"
-description = "Hotkey grammar fixer that runs a small local model"
+description = "Better grammar, No Mistake, Nothing leaves your computer."
+authors = ["heynedim"]
+repository = "https://github.com/heynedim/frammarly"
 edition = "2021"
 license = "MIT"
 
 [lib]
-name = "project_grammar_lib"
+name = "frammarly_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -24,7 +26,7 @@ tokio = { version = "1", features = ["fs", "io-util", "rt", "sync", "time"] }
 reqwest = { version = "0.12", features = ["stream"] }
 futures-util = "0.3"
 sha2 = "0.10"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"
 

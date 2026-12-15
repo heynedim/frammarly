@@ -74,14 +74,23 @@ pub fn engine_release() -> Option<(&'static str, &'static str, &'static str, &'s
     Some((e.repo.as_str(), e.tag.as_str(), mine.asset.as_str(), mine.sha256.as_str()))
 }
 
+/// The file name behind a model id, or None for an id that is not a model.
+/// A hand-added model's id carries its file name, and that name comes from
+/// the page, so it is only taken when it is a bare .gguf name: nothing that
+/// could point outside the models folder ("..", a path, a Windows "D:name").
+fn filename_of(id: &str) -> Option<&str> {
+    match id.strip_prefix("custom:") {
+        Some(name) => {
+            let bare = std::path::Path::new(name).file_name().and_then(|n| n.to_str()) == Some(name);
+            (bare && name.ends_with(".gguf") && !name.contains(['/', '\\', ':'])).then_some(name)
+        }
+        None => catalog().models.iter().find(|m| m.id == id).map(|m| m.filename.as_str()),
+    }
+}
+
 /// The file of a downloaded model.
 pub fn file_of(app: &AppHandle, id: &str) -> Option<PathBuf> {
-    let filename = match id.strip_prefix("custom:") {
-        Some(name) if !name.contains(['/', '\\']) => name,
-        Some(_) => return None,
-        None => catalog().models.iter().find(|m| m.id == id)?.filename.as_str(),
-    };
-    Some(models_dir(app).ok()?.join(filename)).filter(|p| p.is_file())
+    Some(models_dir(app).ok()?.join(filename_of(id)?)).filter(|p| p.is_file())
 }
 
 /// One row of the Model tab. Mirrors `ModelInfo` in src/api.ts.
@@ -211,17 +220,28 @@ pub async fn delete_model(app: AppHandle, id: String) -> Result<(), String> {
     // A model that is loaded holds its file open, and Windows will not delete an open file.
     crate::engine::unload(&app).await;
     let dir = models_dir(&app)?;
-    let filename = match id.strip_prefix("custom:") {
-        // Only a bare file name: never a path out of the models folder.
-        Some(name) if !name.contains(['/', '\\']) && name != ".." => name.to_owned(),
-        Some(_) => return Err("unknown model".into()),
-        None => catalog().models.iter().find(|m| m.id == id).ok_or("unknown model")?.filename.clone(),
-    };
-    let path = dir.join(filename);
+    let path = dir.join(filename_of(&id).ok_or("unknown model")?);
     let _ = std::fs::remove_file(download::partial_path(&path));
     match std::fs::remove_file(&path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(e.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::filename_of;
+
+    #[test]
+    fn a_model_id_never_points_outside_the_models_folder() {
+        assert_eq!(filename_of("custom:my-model.gguf"), Some("my-model.gguf"));
+        for id in ["custom:..", "custom:../x.gguf", "custom:a\\x.gguf", "custom:D:x.gguf", "custom:notes.txt", "custom:", "nothing-like-this"] {
+            assert_eq!(filename_of(id), None, "{id}");
+        }
+        // Every catalog file is a bare name too.
+        for m in &super::catalog().models {
+            assert_eq!(filename_of(&format!("custom:{}", m.filename)), Some(m.filename.as_str()));
+        }
     }
 }

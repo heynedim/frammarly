@@ -1,5 +1,6 @@
 {
-  "name": "project-grammar",
+  "name": "frammarly",
+  "description": "Better grammar, No Mistake, Nothing leaves your computer.",
   "private": true,
   "version": "0.1.1",
   "type": "module",
