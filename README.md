@@ -84,16 +84,16 @@ npm run tauri dev
 
 ### Branches
 
-- `develop` is where work happens. Every push to it, and every pull request, is built and tested on Windows and macOS ([ci.yml](.github/workflows/ci.yml)).
-- `master` only ever holds releases. Merging `develop` into it builds the installers and puts them in a draft release ([release.yml](.github/workflows/release.yml)).
+- `develop` is where work happens. Every push to it and every pull request gets a quick check: types, lint and tests ([ci.yml](.github/workflows/ci.yml)).
+- `master` only ever holds releases, and only `develop` is merged into it. A pull request into `master` from any other branch fails its check.
 - Anything new starts as a branch off `develop` (`feature/...`, `fix/...`) and comes back as a pull request into `develop`.
 
-It is a [Tauri 2](https://tauri.app) app: the panel and the popup are React and TypeScript in `src/`, everything else is Rust in `src-tauri/src/`:
+### Releasing
 
-- `popup.rs`: the hotkey, the popup and the replacing
-- `engine.rs`: starting llama.cpp, asking it for the fix, unloading it when idle
-- `models.rs` and `download.rs`: the catalog and the downloads
-- `catalog.json`: the list of models, if you want to add one
+1. On `develop`: `npm run bump 0.2.0`, commit, push.
+2. Open a pull request from `develop` into `master`. Its check says if the version was already released, before anything is merged.
+3. Merge it. [release.yml](.github/workflows/release.yml) builds the installers into a draft release, and [sync.yml](.github/workflows/sync.yml) brings `develop` level with `master` again.
+4. Read the draft and publish it.
 
 ## Adding a model
 
