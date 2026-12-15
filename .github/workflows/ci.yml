@@ -1,6 +1,6 @@
-# Builds the app and runs the tests on both systems it ships for: on every
-# push to develop, and on every pull request into develop or master.
-name: CI
+# A quick "does it still work" check, not a build of the installers (that is
+# release.yml, on master). Runs on every push to develop and on pull requests.
+name: Check
 
 on:
   push:
@@ -8,14 +8,41 @@ on:
   pull_request:
     branches: [develop, master]
 
+# A newer push to the same branch makes the older check pointless.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    name: ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
+    name: Types, lint, tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      # Type-checks the frontend and builds it; the Rust side embeds the result.
+      - run: npm run build
+      - name: Lint
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  # The Mac build is only compiled here when a release is being prepared:
+  # Mac runners are slow to start, and develop should get its answer quickly.
+  mac:
+    name: Compiles on macOS
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +54,5 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
-      # Type-checks the frontend and builds it; the Rust build embeds the result.
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml

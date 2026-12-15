@@ -79,7 +79,7 @@ jobs:
             The Mac build is not notarized by Apple. See the README for how to open it the first time.
           # No version in the file names, so the links in the README
           # (releases/latest/download/...) keep working for every release.
-          releaseAssetNamePattern: "Frammarly_[platform]_[arch][setup][ext]"
+          assetNamePattern: "Frammarly_[platform]_[arch][setup][ext]"
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }}
