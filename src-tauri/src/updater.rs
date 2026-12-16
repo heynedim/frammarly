@@ -16,9 +16,24 @@ struct Progress {
 /// The version that can be installed, or None when this one is the latest.
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-    Ok(update.map(|u| u.version))
+    match app.updater().map_err(|e| e.to_string())?.check().await {
+        Ok(update) => Ok(update.map(|u| u.version)),
+        // A release without the file the updater reads. If it is the version
+        // that is running there is nothing newer, and that is all that was asked.
+        Err(e) => match latest_release().await {
+            Some(latest) if latest == app.package_info().version.to_string() => Ok(None),
+            _ => Err(e.to_string()),
+        },
+    }
 }
+
+/// The version of the latest release, read from where its page redirects
+/// to (".../releases/tag/v0.1.3"). None when GitHub cannot be reached.
+async fn latest_release() -> Option<String> {
+    let page = reqwest::Client::new().head(RELEASES).timeout(std::time::Duration::from_secs(10)).send().await.ok()?;
+    page.url().path().rsplit_once("/tag/v").map(|(_, version)| version.to_owned())
+}
+const RELEASES: &str = "https://github.com/heynedim/frammarly/releases/latest";
 
 /// Download the new version, install it and start it. Progress arrives as
 /// `update-progress` events. On Windows the installer takes over and this
