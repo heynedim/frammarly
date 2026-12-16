@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Frammarly gallery</title>
+<!-- Product Hunt gallery images, 1270x760. Open with ?n=1..4 on the dev
+     server (npm run dev) so the panel and popup shown are the real ones. -->
+<script type="module">
+  import "@fontsource/edu-vic-wa-nt-hand/600.css";
+  import "/src/tokens.css";
+</script>
+<style>
+  html { color-scheme: dark; }
+  html, body { margin: 0; width: 1270px; height: 760px; overflow: hidden; background: #0e1013; }
+  body { position: relative; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #eceef1; cursor: default; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(700px 520px at 78% 40%, rgba(47, 212, 167, 0.16), transparent 70%), radial-gradient(600px 420px at 8% 100%, rgba(47, 212, 167, 0.07), transparent 70%); }
+  .col { position: absolute; left: 88px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 72px; height: 72px; margin: -8px -4px -8px -10px; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)); }
+  .brand span { font: 600 44px/1 "Edu VIC WA NT Hand", cursive; }
+  h1 { margin: 0; font-size: 58px; line-height: 1.08; font-weight: 650; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; color: #2fd4a7; }
+  p.lead { margin: 0; font-size: 23px; line-height: 1.45; color: #a3acb7; }
+  ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+  li { display: flex; align-items: center; gap: 14px; font-size: 21px; color: #d5d9de; }
+  li::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(47, 212, 167, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6.5 11.5l3 3 6-6.5' fill='none' stroke='%232fd4a7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .chips { display: flex; gap: 10px; margin-top: 6px; }
+  .chips span { padding: 8px 14px; border-radius: 999px; background: #1e2126; border: 1px solid #2f343c; font-size: 16px; color: #c3c9d1; }
+  kbd { display: inline-block; padding: 5px 11px; border-radius: 7px; background: #262a31; border: 1px solid #3a404a; border-bottom-width: 3px; font: 600 0.78em/1.2 "Segoe UI Variable Text", "Segoe UI", sans-serif !important; color: #eceef1; vertical-align: 0.08em; }
+  .keys kbd { padding: 14px 22px; border-radius: 12px; font-size: 34px !important; }
+
+  /* the real panel and popup, in frames */
+  iframe { border: 0; background: transparent; display: block; }
+  .stage { position: absolute; right: 96px; top: 50%; }
+  .panel { width: 420px; height: 476px; transform: translateY(-50%) scale(1.18); transform-origin: 100% 50%; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); }
+
+  /* a document with a sentence selected in it */
+  .doc { position: absolute; right: 84px; top: 132px; width: 540px; padding: 30px 34px 190px; border-radius: 14px; background: #f7f8fa; color: #1c2026; font: 19px/1.65 Georgia, "Times New Roman", serif; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); }
+  .doc .bar { display: flex; gap: 7px; margin: -8px 0 20px -10px; }
+  .doc .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d5d9df; }
+  .doc p { margin: 0 0 14px; }
+  .doc mark { background: #b9d7ff; color: inherit; padding: 3px 0; }
+  .popup { position: absolute; right: 48px; top: 420px; width: 440px; height: 200px; filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.6)); transform: scale(1.12); transform-origin: 100% 0; }
+
+  /* three steps */
+  .head { position: absolute; left: 0; right: 0; top: 92px; text-align: center; }
+  .head h1 { font-size: 54px; }
+  .head p { margin: 16px 0 0; font-size: 22px; color: #a3acb7; }
+  .steps { position: absolute; left: 72px; right: 72px; top: 300px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .step { height: 330px; padding: 28px; box-sizing: border-box; border-radius: 16px; background: #181b20; border: 1px solid #2a2f37; display: flex; flex-direction: column; gap: 14px; }
+  .step .n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(47, 212, 167, 0.16); color: #2fd4a7; font-weight: 700; font-size: 18px; }
+  .step h2 { margin: 0; font-size: 27px; font-weight: 650; }
+  .step .show { margin-top: auto; padding: 18px; border-radius: 10px; background: #f7f8fa; color: #1c2026; font: 17px/1.6 Georgia, serif; min-height: 92px; box-sizing: border-box; }
+  .step .show.dark { background: #1e2126; color: #eceef1; border: 1px solid #2f343c; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  .step .show ins { text-decoration: none; background: rgba(47, 212, 167, 0.22); border-radius: 3px; padding: 1px 2px; }
+  .step .keys { margin-top: auto; min-height: 92px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 34px; }
+  .step .keys span { color: #6b7480; font-size: 30px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<script type="module">
+  const n = new URLSearchParams(location.search).get("n") ?? "1";
+  const mark = `<img src="/assets/readme_logo.png" alt="">`;
+  const brand = `<div class="brand">${mark}<span>Frammarly</span></div>`;
+  const wrong = "i dont know weather he have recieved you're email yet, can you checked it for me";
+
+  // The app's own pages, in the dark theme, standing still.
+  localStorage.setItem("frammarly.welcomed", "1");
+  const frame = (cls, src, ready) => {
+    const f = document.createElement("iframe");
+    f.className = cls;
+    f.src = src;
+    f.addEventListener("load", async () => {
+      const d = f.contentDocument;
+      d.documentElement.style.colorScheme = "dark";
+      const css = d.createElement("style");
+      css.textContent = "html, body { background: transparent !important; } body.demo { padding: 0 !important; } body.demo::after { display: none !important; } * { animation-duration: 0s !important; transition-duration: 0s !important; }";
+      d.head.append(css);
+      await new Promise((r) => setTimeout(r, 1200));
+      await ready?.(d);
+      d.getAnimations().forEach((a) => a.finish());
+    });
+    return f;
+  };
+  const tab = (name) => (d) => [...d.querySelectorAll("[role=tab]")].find((b) => b.textContent.trim() === name)?.click();
+  const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
+
+  if (n === "1") {
+    add(`<div class="col">${brand}
+      <h1>Fix your writing<br>in <em>any app</em>.</h1>
+      <p class="lead">Select text, press <kbd>Ctrl</kbd> <kbd>H</kbd>. A small model on your own computer corrects it.</p>
+      <div class="chips"><span>Free</span><span>Open source</span><span>Windows and Mac</span></div></div>
+      <div class="doc"><div class="bar"><i></i><i></i><i></i></div><p>Hi Maria,</p><p><mark>${wrong}</mark></p></div>`);
+    document.body.append(frame("popup", "/overlay.html?demo=done"));
+  } else if (n === "2") {
+    add(`<div class="head"><h1>Select. <em>Ctrl+H.</em> Enter.</h1><p>No window to switch to, nothing to paste into. It works where you are writing.</p></div>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><h2>Select the text</h2><div class="show"><mark style="background:#b9d7ff;padding:3px 0">i dont know weather he have recieved you're email yet</mark></div></div>
+        <div class="step"><span class="n">2</span><h2>Press the shortcut</h2><div class="keys"><kbd>Ctrl</kbd><span>+</span><kbd>H</kbd></div></div>
+        <div class="step"><span class="n">3</span><h2>Enter replaces it</h2><div class="show dark"><ins>I</ins> <ins>don't</ins> know <ins>whether</ins> he <ins>has</ins> <ins>received</ins> <ins>your</ins> email yet<ins>.</ins></div></div>
+      </div>`);
+  } else if (n === "3") {
+    add(`<div class="col">${brand}
+      <h1>Pick a model.<br>It runs <em>on your computer</em>.</h1>
+      <ul><li>15 open models, from 400 MB to 4 GB</li><li>Search them by the language you write in</li><li>Frees its memory when you are not using it</li></ul></div>`);
+    const s = document.createElement("div");
+    s.className = "stage";
+    s.append(frame("panel", "/", tab("Model")));
+    document.body.append(s);
+  } else {
+    add(`<div class="col">${brand}
+      <h1>Your text <em>never leaves</em> your computer.</h1>
+      <ul><li>No account, no subscription</li><li>No telemetry, no hosted model</li><li>Works offline once a model is downloaded</li></ul></div>`);
+    const s = document.createElement("div");
+    s.className = "stage";
+    s.append(frame("panel", "/", tab("General")));
+    document.body.append(s);
+  }
+</script>
+</body>
+</html>
