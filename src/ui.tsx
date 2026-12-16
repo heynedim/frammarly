@@ -12,6 +12,18 @@ export function Keys({ hotkey }: { hotkey: string }) {
   );
 }
 
+/** A rating out of three, as bars: "Speed" with two of three lit. */
+export function Meter({ name, value }: { name: string; value: number }) {
+  return (
+    <span className="meter" role="img" aria-label={`${name}: ${value} of 3`}>
+      {name}
+      {[1, 2, 3].map((n) => (
+        <i key={n} className={n <= value ? "on" : ""} />
+      ))}
+    </span>
+  );
+}
+
 /** The corrected text only, with the changed words marked. */
 export function Clean({ original, corrected }: { original: string; corrected: string }) {
   const ops = useMemo(() => diffWords(original, corrected), [original, corrected]);
