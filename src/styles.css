@@ -31,6 +31,7 @@ h2 { margin: var(--sp-2) 0 0; padding: 0 var(--sp-1); color: var(--muted); font-
 .loading { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); margin: 0; padding: var(--sp-6) var(--sp-3); color: var(--muted); }
 .spinner { width: var(--sp-4); height: var(--sp-4); border: 2px solid var(--fill); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.note.bad { color: var(--bad); }
 .note { margin: 0; padding: 0 var(--sp-1); color: var(--muted); font-size: var(--fs-small); }
 /* ---- first run */
 .hello { gap: var(--sp-4); }
@@ -69,6 +70,11 @@ label.row { cursor: pointer; }
 small { display: block; color: var(--muted); font-size: var(--fs-small); }
 small.bad { color: var(--bad); }
 small.langs { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+small.meters { display: flex; gap: var(--sp-3); }
+.meter { display: inline-flex; align-items: center; gap: 3px; }
+.meter i { width: var(--sp-2); height: var(--sp-1); border-radius: 2px; background: var(--fill); }
+.meter i:first-of-type { margin-left: 3px; }
+.meter i.on { background: var(--accent); }
 small.langs b { margin-right: var(--sp-1); color: var(--ink); font-weight: 600; }
 .act { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); flex: none; }
 

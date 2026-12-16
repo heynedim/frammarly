@@ -31,6 +31,8 @@ sha2 = "0.10"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"
+whatlang = "0.18.0"
+whichlang = "0.1.1"
 
 # Asking for the Accessibility permission, and handing the keyboard back
 # to the app the user was in (popup.rs).

@@ -8,9 +8,17 @@ Select some text in any app, press **Ctrl+H**, and a small popup shows the corre
 
 There is no account and no subscription, and your text is not sent anywhere. The model is a file on your disk.
 
+![A sentence selected in a document, with the corrected version in a popup over it](assets/shot-hero.png)
+
 ## Install
 
-Get the file for your computer from the [Releases](https://github.com/heynedim/frammarly/releases) page.
+| Your computer | Download |
+|---|---|
+| Windows 10 or 11, Intel or AMD (most PCs) | [Frammarly_windows_x64-setup.exe](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_windows_x64-setup.exe) |
+| Windows 11 on Snapdragon | [Frammarly_windows_arm64-setup.exe](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_windows_arm64-setup.exe) |
+| Mac with Apple silicon (M1 and later) | [Frammarly_darwin_aarch64.dmg](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_darwin_aarch64.dmg) |
+
+These links always give the latest version. Older ones are on the [Releases](https://github.com/heynedim/frammarly/releases) page.
 
 **Windows 10 and 11**: run the `setup.exe`. There is one for ordinary PCs (x64) and one for Snapdragon PCs (arm64). Windows may warn that it does not know the publisher; the installer is not signed.
 
@@ -26,6 +34,8 @@ Intel Macs are not supported: llama.cpp no longer publishes a build for them.
 I only ever wanted one thing from a writing assistant: "fix this sentence". I did not want a browser extension reading every page for that, or a monthly bill. Small open models have become good enough at spelling, grammar and punctuation that a 500 MB one on a laptop CPU does the job in about half a second per sentence. So this is that one feature and nothing else.
 
 ## How it works
+
+![Select the text, press Ctrl+H, press Enter](assets/shot-steps.png)
 
 1. Click the icon in the tray (Windows) or the menu bar (Mac), open the **Model** tab and download a model. The first one you download becomes the one in use.
 2. Select text anywhere: a mail, a chat box, a document.
@@ -110,6 +120,8 @@ The model list is one file, [`src-tauri/catalog.json`](src-tauri/catalog.json). 
   "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
   "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
   "size": 2489757856,
+  "speed": 1,
+  "accuracy": 3,
   "recommended": false
 }
 ```
@@ -119,6 +131,7 @@ The model list is one file, [`src-tauri/catalog.json`](src-tauri/catalog.json). 
 - `language_count`: what the model's makers claim, as text. `languages` are codes from the `languages` table at the top of the file; add a language there if yours is missing.
 - `url`: a direct link to the file (`/resolve/main/` on Hugging Face), not to the model's page.
 - `sha256` and `size`: on Hugging Face, open the file's page and copy them from there. `size` is in bytes.
+- `speed` and `accuracy`: 1 to 3, shown as bars in the list. They are a rough guide next to the other models, not a measurement. Speed follows the file size: 3 under 1 GB, 2 up to about 2 GB, 1 above. Accuracy follows the model's size: 1 up to 1B parameters, 2 up to 2B, 3 from 3B. If your tests say otherwise, set what you saw and say so in the pull request.
 - `recommended`: leave it `false`.
 
 What I will merge:
@@ -139,6 +152,14 @@ One model per pull request, into `develop`, titled `Add <model name>`. In the de
 2. That you downloaded it through the app and it loaded.
 3. Three or four sentences you tried, with what came back. Include one that is not English if the entry claims other languages, and one question (`what is the capital of france`), because a model that answers questions instead of correcting them is not usable here.
 4. Roughly how long a sentence takes, and on what machine.
+
+To get numbers instead of an impression, score it on the 50 sentences in [`src-tauri/eval/cases.json`](src-tauri/eval/cases.json). This prints how many it got right, how many fixes were not offered, and the time a sentence takes:
+
+```
+cargo test --manifest-path src-tauri/Cargo.toml scores_the_model -- --ignored --nocapture
+```
+
+It scores the first model in the app's models folder, or the file named in `FRAMMARLY_EVAL_MODEL`.
 
 If the model did badly on some of them, say so. A model that is slow but good, or weak outside English, can still go in with an honest `note_en`.
 

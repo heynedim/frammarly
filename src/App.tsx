@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { api, on, tray, type HistoryItem, type Language, type Mode, type ModelInfo, type Progress, type Settings, updates } from "./api";
 import { fromEvent } from "./hotkey";
-import { Clean, CopyButton, Keys, formatSize } from "./ui";
+import { Clean, CopyButton, Keys, Meter, formatSize } from "./ui";
 
 const modes: [Mode, string, string][] = [
   ["fix", "Fix only", "Spelling, grammar and punctuation. Your wording stays."],
@@ -60,6 +60,9 @@ export default function App() {
   // null when nothing is being installed, otherwise how far the download is (0 to 1).
   const [installing, setInstalling] = useState<number | null>(null);
   const [updateError, setUpdateError] = useState("");
+  const [version, setVersion] = useState("");
+  // What the "Check now" button last found.
+  const [checked, setChecked] = useState<"" | "checking" | "latest" | "failed">("");
   const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
@@ -167,6 +170,21 @@ export default function App() {
     return () => clearInterval(timer);
   }, [checkUpdates]);
 
+  useEffect(() => {
+    updates.current().then(setVersion, () => {});
+  }, []);
+
+  const checkNow = () => {
+    setChecked("checking");
+    updates.check().then(
+      (v) => {
+        setNewer(v);
+        setChecked(v ? "" : "latest");
+      },
+      () => setChecked("failed"),
+    );
+  };
+
   const install = () => {
     setUpdateError("");
     setInstalling(0);
@@ -232,6 +250,12 @@ export default function App() {
               <small>
                 {formatSize(mdl.size)} · {mdl.custom ? "Added by hand" : mdl.note}
               </small>
+              {mdl.speed > 0 && (
+                <small className="meters">
+                  <Meter name="Speed" value={mdl.speed} />
+                  <Meter name="Accuracy" value={mdl.accuracy} />
+                </small>
+              )}
               {mdl.languages.length > 0 && (
                 <small className="langs" title={mdl.languageCount}>
                   <b>{mdl.languageCount}</b> {langLine(mdl.languages, q)}
@@ -420,80 +444,91 @@ export default function App() {
       )}
 
       {tab === "general" && (
-        <section className="card">
-          <div className="row">
-            <div className="label">
-              <strong>Shortcut</strong>
-              {hotkeyError ? <small className="bad">{hotkeyError}</small> : <small>Select text in any app, then press it.</small>}
+        <>
+          <section className="card">
+            <div className="row">
+              <div className="label">
+                <strong>Shortcut</strong>
+                {hotkeyError ? <small className="bad">{hotkeyError}</small> : <small>Select text in any app, then press it.</small>}
+              </div>
+              <button className={capturing ? "capture on" : "capture"} onClick={() => setCapturing(!capturing)}>
+                {capturing ? (
+                  "Press new keys… Esc cancels"
+                ) : (
+                  <>
+                    <Keys hotkey={settings.hotkey} />
+                    <span className="edit">Change</span>
+                  </>
+                )}
+              </button>
             </div>
-            <button className={capturing ? "capture on" : "capture"} onClick={() => setCapturing(!capturing)}>
-              {capturing ? (
-                "Press new keys… Esc cancels"
-              ) : (
-                <>
-                  <Keys hotkey={settings.hotkey} />
-                  <span className="edit">Change</span>
-                </>
-              )}
+            <label className="row">
+              <div className="label">
+                <strong>Start at login</strong>
+                {autostartError ? <small className="bad">{autostartError}</small> : <small>{ON_MAC ? "Waits in the menu bar after you log in." : "Waits in the tray after you sign in."}</small>}
+              </div>
+              <span className="switch">
+                <input type="checkbox" checked={autostart ?? false} disabled={autostart === null} onChange={(e) => toggleAutostart(e.target.checked)} />
+                <i />
+              </span>
+            </label>
+            <div className="row">
+              <div className="label">
+                <strong>Mode</strong>
+                <small>{modes.find(([id]) => id === settings.mode)![2]}</small>
+              </div>
+              <div className="seg" role="radiogroup" aria-label="Mode">
+                {modes.map(([id, name]) => (
+                  <button key={id} role="radio" aria-checked={settings.mode === id} className={settings.mode === id ? "on" : ""} onClick={() => update({ mode: id })}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="row">
+              <div className="label">
+                <strong>Unload model</strong>
+                <small>{settings.unloadMinutes ? "Frees memory when idle." : "Stays in memory."}</small>
+              </div>
+              <div className="seg" role="radiogroup" aria-label="Unload model">
+                {UNLOAD.map(([minutes, name]) => (
+                  <button key={minutes} role="radio" aria-checked={settings.unloadMinutes === minutes} className={settings.unloadMinutes === minutes ? "on" : ""} onClick={() => update({ unloadMinutes: minutes })}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="row">
+              <div className="label">
+                <strong>Replace without asking</strong>
+                <small>Skip the popup and write the fix over the selection.</small>
+              </div>
+              <span className="switch">
+                <input type="checkbox" checked={settings.autoReplace} onChange={(e) => update({ autoReplace: e.target.checked })} />
+                <i />
+              </span>
+            </label>
+            <label className="row">
+              <div className="label">
+                <strong>Check for updates</strong>
+                <small>Asks GitHub for the latest version. Nothing else is sent.</small>
+              </div>
+              <span className="switch">
+                <input type="checkbox" checked={settings.checkUpdates} onChange={(e) => update({ checkUpdates: e.target.checked })} />
+                <i />
+              </span>
+            </label>
+          </section>
+          <div className="foot">
+            <span className={checked === "failed" ? "note bad" : "note"}>
+              Version {version}
+              {newer ? ` · ${newer} is out` : checked === "checking" ? " · Checking…" : checked === "latest" ? " · This is the latest" : checked === "failed" ? " · Could not reach GitHub" : ""}
+            </span>
+            <button className="btn quiet" disabled={checked === "checking"} onClick={checkNow}>
+              Check now
             </button>
           </div>
-          <label className="row">
-            <div className="label">
-              <strong>Start at login</strong>
-              {autostartError ? <small className="bad">{autostartError}</small> : <small>{ON_MAC ? "Waits in the menu bar after you log in." : "Waits in the tray after you sign in."}</small>}
-            </div>
-            <span className="switch">
-              <input type="checkbox" checked={autostart ?? false} disabled={autostart === null} onChange={(e) => toggleAutostart(e.target.checked)} />
-              <i />
-            </span>
-          </label>
-          <div className="row">
-            <div className="label">
-              <strong>Mode</strong>
-              <small>{modes.find(([id]) => id === settings.mode)![2]}</small>
-            </div>
-            <div className="seg" role="radiogroup" aria-label="Mode">
-              {modes.map(([id, name]) => (
-                <button key={id} role="radio" aria-checked={settings.mode === id} className={settings.mode === id ? "on" : ""} onClick={() => update({ mode: id })}>
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="row">
-            <div className="label">
-              <strong>Unload model</strong>
-              <small>{settings.unloadMinutes ? "Frees memory when idle." : "Stays in memory."}</small>
-            </div>
-            <div className="seg" role="radiogroup" aria-label="Unload model">
-              {UNLOAD.map(([minutes, name]) => (
-                <button key={minutes} role="radio" aria-checked={settings.unloadMinutes === minutes} className={settings.unloadMinutes === minutes ? "on" : ""} onClick={() => update({ unloadMinutes: minutes })}>
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="row">
-            <div className="label">
-              <strong>Replace without asking</strong>
-              <small>Skip the popup and write the fix over the selection.</small>
-            </div>
-            <span className="switch">
-              <input type="checkbox" checked={settings.autoReplace} onChange={(e) => update({ autoReplace: e.target.checked })} />
-              <i />
-            </span>
-          </label>
-          <label className="row">
-            <div className="label">
-              <strong>Check for updates</strong>
-              <small>Asks GitHub for the latest version. Nothing else is sent.</small>
-            </div>
-            <span className="switch">
-              <input type="checkbox" checked={settings.checkUpdates} onChange={(e) => update({ checkUpdates: e.target.checked })} />
-              <i />
-            </span>
-          </label>
-        </section>
+        </>
       )}
     </main>
   );
