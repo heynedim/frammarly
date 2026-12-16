@@ -62,7 +62,7 @@ export default function App() {
   const [updateError, setUpdateError] = useState("");
   const [version, setVersion] = useState("");
   // What the "Check now" button last found.
-  const [checked, setChecked] = useState<"" | "checking" | "latest" | "failed">("");
+  const [checked, setChecked] = useState<"" | "checking" | "latest" | "offline" | "nothing">("");
   const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED_KEY) !== null);
 
   const reloadModels = () => api.listModels().then(setModels);
@@ -181,7 +181,9 @@ export default function App() {
         setNewer(v);
         setChecked(v ? "" : "latest");
       },
-      () => setChecked("failed"),
+      // The answer is a file each release carries. Without a connection it
+      // cannot be asked for; with one, a failure means the release has none.
+      () => setChecked(navigator.onLine ? "nothing" : "offline"),
     );
   };
 
@@ -520,9 +522,9 @@ export default function App() {
             </label>
           </section>
           <div className="foot">
-            <span className={checked === "failed" ? "note bad" : "note"}>
+            <span className={checked === "offline" || checked === "nothing" ? "note bad" : "note"}>
               Version {version}
-              {newer ? ` · ${newer} is out` : checked === "checking" ? " · Checking…" : checked === "latest" ? " · This is the latest" : checked === "failed" ? " · Could not reach GitHub" : ""}
+              {newer ? ` · ${newer} is out` : checked === "checking" ? " · Checking…" : checked === "latest" ? " · Up to date" : checked === "offline" ? " · No internet connection" : checked === "nothing" ? " · No update file published yet" : ""}
             </span>
             <button className="btn quiet" disabled={checked === "checking"} onClick={checkNow}>
               Check now
