@@ -8,9 +8,17 @@ Select some text in any app, press **Ctrl+H**, and a small popup shows the corre
 
 There is no account and no subscription, and your text is not sent anywhere. The model is a file on your disk.
 
+![A sentence selected in a document, with the corrected version in a popup over it](assets/shot-hero.png)
+
 ## Install
 
-Get the file for your computer from the [Releases](https://github.com/heynedim/frammarly/releases) page.
+| Your computer | Download |
+|---|---|
+| Windows 10 or 11, Intel or AMD (most PCs) | [Frammarly_windows_x64-setup.exe](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_windows_x64-setup.exe) |
+| Windows 11 on Snapdragon | [Frammarly_windows_arm64-setup.exe](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_windows_arm64-setup.exe) |
+| Mac with Apple silicon (M1 and later) | [Frammarly_darwin_aarch64.dmg](https://github.com/heynedim/frammarly/releases/latest/download/Frammarly_darwin_aarch64.dmg) |
+
+These links always give the latest version. Older ones are on the [Releases](https://github.com/heynedim/frammarly/releases) page.
 
 **Windows 10 and 11**: run the `setup.exe`. There is one for ordinary PCs (x64) and one for Snapdragon PCs (arm64). Windows may warn that it does not know the publisher; the installer is not signed.
 
@@ -26,6 +34,8 @@ Intel Macs are not supported: llama.cpp no longer publishes a build for them.
 I only ever wanted one thing from a writing assistant: "fix this sentence". I did not want a browser extension reading every page for that, or a monthly bill. Small open models have become good enough at spelling, grammar and punctuation that a 500 MB one on a laptop CPU does the job in about half a second per sentence. So this is that one feature and nothing else.
 
 ## How it works
+
+![Select the text, press Ctrl+H, press Enter](assets/shot-steps.png)
 
 1. Click the icon in the tray (Windows) or the menu bar (Mac), open the **Model** tab and download a model. The first one you download becomes the one in use.
 2. Select text anywhere: a mail, a chat box, a document.
