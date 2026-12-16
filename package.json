@@ -2,7 +2,7 @@
   "name": "frammarly",
   "description": "Better grammar, No Mistake, Nothing leaves your computer.",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
