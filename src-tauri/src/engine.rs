@@ -71,6 +71,36 @@ const EXAMPLES: [(&str, &str); 3] = [
     ("shut the fuck up you dont no anything about me", "Shut the fuck up, you don't know anything about me."),
 ];
 
+/// The language of `text` by its English name ("Turkish"), when it can be
+/// told with confidence. A small model that is told the language keeps to
+/// it; left to work it out, it often answers in English.
+fn language(text: &str) -> Option<&'static str> {
+    // Naming the wrong language is worse than naming none (the model would
+    // translate), and one way of guessing is often wrong about a short text.
+    // So two ways are asked, and the language is named when they agree.
+    use whatlang::Lang::*;
+    // The languages the catalog lists.
+    static KNOWN: [whatlang::Lang; 30] =
+        [Eng, Tur, Deu, Spa, Fra, Ita, Por, Nld, Rus, Pol, Ukr, Ara, Pes, Hin, Cmn, Jpn, Kor, Ind, Vie, Tha, Ell, Swe, Dan, Nob, Fin, Ces, Ron, Hun, Bul, Heb];
+    let first = whatlang::Detector::with_allowlist(KNOWN.to_vec()).detect(text)?;
+    let second = whichlang::detect_language(text).three_letter_code();
+    if first.lang().code() == second {
+        return Some(first.lang().eng_name());
+    }
+    // The second way knows fewer languages. One it does not know is taken
+    // from the first alone when its letters give it away, as Greek's do.
+    let own_letters = matches!(first.lang(), Tha | Ell | Heb | Pes);
+    (own_letters && first.confidence() > 0.9).then(|| first.lang().eng_name())
+}
+
+/// The user's turn: the text between its tags, under a line naming its language.
+fn wrap(language: Option<&str>, text: &str) -> String {
+    match language {
+        Some(name) => format!("Correct this {name} text. Reply in {name}.\n<text>{text}</text>"),
+        None => format!("Correct this text.\n<text>{text}</text>"),
+    }
+}
+
 /// The corrected text. The first call downloads the engine if needed and
 /// loads the model, which takes a few seconds; later ones only run it.
 pub async fn fix(app: &AppHandle, text: &str) -> Result<String, String> {
@@ -269,13 +299,12 @@ fn tie_to_this_app(child: &Child) {
 
 async fn ask(port: u16, instruction: &str, improve: bool, text: &str) -> Result<String, String> {
     let core = text.trim();
-    let wrap = |t: &str| format!("<text>{t}</text>");
     let mut messages = vec![json!({ "role": "system", "content": format!("{instruction} {RULES}") })];
     for (wrong, right) in EXAMPLES {
-        messages.push(json!({ "role": "user", "content": wrap(wrong) }));
+        messages.push(json!({ "role": "user", "content": wrap(Some("English"), wrong) }));
         messages.push(json!({ "role": "assistant", "content": right }));
     }
-    messages.push(json!({ "role": "user", "content": wrap(core) }));
+    messages.push(json!({ "role": "user", "content": wrap(language(core), core) }));
     let body = json!({
         "messages": messages,
         "temperature": 0,
@@ -453,6 +482,80 @@ mod tests {
             stop(Some(server));
             let alive = reqwest::Client::new().get(format!("http://127.0.0.1:{port}/health")).timeout(Duration::from_secs(2)).send().await;
             assert!(alive.is_err(), "the server (pid {pid}) still answers after being stopped");
+        });
+    }
+
+    /// One sentence of eval/cases.json: a text with mistakes and every
+    /// correction of it that counts as right.
+    #[derive(Deserialize)]
+    struct Case {
+        lang: String,
+        kind: String,
+        text: String,
+        accept: Vec<String>,
+    }
+
+    fn cases() -> Vec<Case> {
+        serde_json::from_str(include_str!("../eval/cases.json")).expect("eval/cases.json is valid")
+    }
+
+    /// Naming the wrong language is worse than naming none: the model would
+    /// translate. So a language is either not told or told right.
+    #[test]
+    fn names_the_right_language_or_none() {
+        let names = [("en", "English"), ("tr", "Turkish"), ("de", "German"), ("fr", "French"), ("es", "Spanish"), ("it", "Italian"), ("pt", "Portuguese")];
+        for case in cases() {
+            let expected = names.iter().find(|(code, _)| *code == case.lang).expect("a language this test knows").1;
+            let found = language(&case.text);
+            if let Some(found) = found {
+                assert_eq!(found, expected, "{:?}", case.text);
+            }
+        }
+    }
+
+    /// How good and how fast a model is: every sentence of eval/cases.json
+    /// through the real prompt, printed as a score. It fails on nothing; it
+    /// is for comparing prompts and models. FRAMMARLY_EVAL_MODEL names the
+    /// .gguf file, otherwise the first model downloaded through the app is used.
+    ///   cargo test scores_the_model -- --ignored --nocapture
+    #[test]
+    #[ignore = "needs a model and the engine downloaded through the app"]
+    fn scores_the_model() {
+        let data = dirs_data().join("com.nedim.frammarly");
+        let exe = find_server(&data.join("engine"), 4).expect("engine downloaded");
+        let model = std::env::var("FRAMMARLY_EVAL_MODEL").map(PathBuf::from).unwrap_or_else(|_| {
+            let mut files: Vec<PathBuf> = std::fs::read_dir(data.join("models")).expect("models folder").flatten().map(|e| e.path()).collect();
+            files.sort();
+            files.into_iter().find(|p| p.extension().is_some_and(|e| e == "gguf")).expect("a model downloaded")
+        });
+        // Curly quotes and the narrow spaces French puts before "?" are not mistakes.
+        let plain = |s: &str| s.trim().replace(['’', '‘'], "'").replace(['“', '”'], "\"").replace(['\u{a0}', '\u{202f}'], " ");
+
+        tauri::async_runtime::block_on(async {
+            let server = start(&exe, &model, "eval").await.expect("model loads");
+            let cases = cases();
+            let (mut right, mut refused, mut spent) = (0, 0, Duration::ZERO);
+            let mut by_language: Vec<(String, u32, u32)> = Vec::new();
+            for case in &cases {
+                let began = Instant::now();
+                let answer = ask(server.port, FIX, false, &case.text).await;
+                spent += began.elapsed();
+                let good = answer.as_ref().is_ok_and(|a| case.accept.iter().any(|ok| plain(ok) == plain(a)));
+                right += u32::from(good);
+                refused += u32::from(answer.is_err());
+                match by_language.iter_mut().find(|(l, ..)| *l == case.lang) {
+                    Some(row) => (row.1, row.2) = (row.1 + u32::from(good), row.2 + 1),
+                    None => by_language.push((case.lang.clone(), u32::from(good), 1)),
+                }
+                if !good {
+                    println!("  [{}/{}] {}\n      -> {}", case.lang, case.kind, case.text, answer.unwrap_or_else(|e| format!("(no fix: {e})")));
+                }
+            }
+            stop(Some(server));
+            let languages = by_language.iter().map(|(l, good, all)| format!("{l} {good}/{all}")).collect::<Vec<_>>().join("  ");
+            println!("\n{}", model.file_name().unwrap().to_string_lossy());
+            println!("{right}/{} right, {refused} not offered, {} ms a sentence", cases.len(), spent.as_millis() / cases.len() as u128);
+            println!("{languages}");
         });
     }
 

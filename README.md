@@ -153,6 +153,14 @@ One model per pull request, into `develop`, titled `Add <model name>`. In the de
 3. Three or four sentences you tried, with what came back. Include one that is not English if the entry claims other languages, and one question (`what is the capital of france`), because a model that answers questions instead of correcting them is not usable here.
 4. Roughly how long a sentence takes, and on what machine.
 
+To get numbers instead of an impression, score it on the 50 sentences in [`src-tauri/eval/cases.json`](src-tauri/eval/cases.json). This prints how many it got right, how many fixes were not offered, and the time a sentence takes:
+
+```
+cargo test --manifest-path src-tauri/Cargo.toml scores_the_model -- --ignored --nocapture
+```
+
+It scores the first model in the app's models folder, or the file named in `FRAMMARLY_EVAL_MODEL`.
+
 If the model did badly on some of them, say so. A model that is slow but good, or weak outside English, can still go in with an honest `note_en`.
 
 ## Contributing
