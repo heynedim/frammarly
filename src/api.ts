@@ -30,6 +30,9 @@ export interface ModelInfo {
   /** The ones most users look for, by name. The search matches all three fields. */
   languages: Language[];
   size: number;
+  /** 1 to 3, a rough guide next to the other models; 0 when not known (a model added by hand). */
+  speed: number;
+  accuracy: number;
   recommended: boolean;
   downloaded: boolean;
   custom: boolean;
@@ -168,6 +171,12 @@ export interface UpdateProgress {
 }
 
 export const updates = {
+  /** The version of this copy of the app. */
+  current: async (): Promise<string> => {
+    if (!desktop) return "0.0.0";
+    const { getVersion } = await import("@tauri-apps/api/app");
+    return getVersion();
+  },
   /** The version that can be installed, or null when this one is the latest. */
   check: async (): Promise<string | null> => {
     if (!desktop) return new URLSearchParams(location.search).get("update");
@@ -235,9 +244,9 @@ const m = {
     ...savedSettings(),
   } as Settings,
   models: [
-    { id: "qwen3.5-0.8b-q4", name: "Qwen3.5 0.8B", note: "Smallest and fastest.", languageCount: "100+ languages", languages: LANGS, size: 532517120, recommended: true, downloaded: true, custom: false },
-    { id: "gemma-3-1b-q4", name: "Gemma 3 1B", note: "A little larger.", languageCount: "140+ languages", languages: LANGS, size: 806058240, recommended: false, downloaded: false, custom: false },
-    { id: "qwen3.5-0.8b-q8", name: "Qwen3.5 0.8B (Q8)", note: "Same model, less compressed.", languageCount: "100+ languages", languages: LANGS, size: 811843840, recommended: false, downloaded: false, custom: false },
+    { id: "qwen3.5-0.8b-q4", name: "Qwen3.5 0.8B", note: "Smallest and fastest.", languageCount: "100+ languages", languages: LANGS, size: 532517120, speed: 3, accuracy: 1, recommended: true, downloaded: true, custom: false },
+    { id: "gemma-3-1b-q4", name: "Gemma 3 1B", note: "A little larger.", languageCount: "140+ languages", languages: LANGS, size: 806058240, speed: 3, accuracy: 1, recommended: false, downloaded: false, custom: false },
+    { id: "qwen3.5-0.8b-q8", name: "Qwen3.5 0.8B (Q8)", note: "Same model, less compressed.", languageCount: "100+ languages", languages: LANGS, size: 811843840, speed: 3, accuracy: 1, recommended: false, downloaded: false, custom: false },
   ] as ModelInfo[],
   history: [
     { id: 2, at: Date.now() - 4 * 60_000, ms: 640, original: "i dont know weather he have recieved you're email yet", corrected: "I don't know whether he has received your email yet." },

@@ -60,6 +60,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
       "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
       "size": 532517120,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": true
     },
     {
@@ -72,6 +74,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
       "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
       "size": 396705472,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": false
     },
     {
@@ -84,6 +88,8 @@
       "url": "https://huggingface.co/LiquidAI/LFM2-700M-GGUF/resolve/main/LFM2-700M-Q4_K_M.gguf",
       "sha256": "684e8406dc13321452b3f6aeca432776e2a6a7e1ad6c23f7887b8fe3efbe2efa",
       "size": 468624320,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": false
     },
     {
@@ -96,6 +102,8 @@
       "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/main/LFM2-1.2B-Q4_K_M.gguf",
       "sha256": "55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed",
       "size": 730893248,
+      "speed": 3,
+      "accuracy": 2,
       "recommended": false
     },
     {
@@ -108,6 +116,8 @@
       "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",
       "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
       "size": 806058240,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": false
     },
     {
@@ -120,6 +130,8 @@
       "url": "https://huggingface.co/unsloth/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
       "sha256": "3f5a22426976ab26cfe84dba63c1d08391717abb1af893e10f1b2968d862dcc1",
       "size": 807694368,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": false
     },
     {
@@ -132,6 +144,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf",
       "sha256": "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c",
       "size": 811843840,
+      "speed": 3,
+      "accuracy": 1,
       "recommended": false
     },
     {
@@ -144,6 +158,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
       "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
       "size": 1107409472,
+      "speed": 2,
+      "accuracy": 2,
       "recommended": false
     },
     {
@@ -156,6 +172,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",
       "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
       "size": 1280835840,
+      "speed": 2,
+      "accuracy": 2,
       "recommended": false
     },
     {
@@ -168,6 +186,8 @@
       "url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/main/SmolLM3-Q4_K_M.gguf",
       "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
       "size": 1915305312,
+      "speed": 2,
+      "accuracy": 3,
       "recommended": false
     },
     {
@@ -180,6 +200,8 @@
       "url": "https://huggingface.co/unsloth/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
       "sha256": "6c99cc00ae910f6a532a80022cb4bc1939094527a089c29294b841c0bd87f74d",
       "size": 2019377600,
+      "speed": 2,
+      "accuracy": 3,
       "recommended": false
     },
     {
@@ -192,6 +214,8 @@
       "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
       "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
       "size": 2489757856,
+      "speed": 1,
+      "accuracy": 3,
       "recommended": false
     },
     {
@@ -204,6 +228,8 @@
       "url": "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf",
       "sha256": "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
       "size": 2491874272,
+      "speed": 1,
+      "accuracy": 3,
       "recommended": false
     },
     {
@@ -216,6 +242,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
       "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
       "size": 2740937888,
+      "speed": 1,
+      "accuracy": 3,
       "recommended": false
     },
     {
@@ -228,6 +256,8 @@
       "url": "https://huggingface.co/bartowski/Mistral-7B-Instruct-v0.3-GGUF/resolve/main/Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
       "sha256": "1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6",
       "size": 4372812000,
+      "speed": 1,
+      "accuracy": 3,
       "recommended": false
     }
   ]

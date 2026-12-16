@@ -33,6 +33,10 @@ struct Entry {
     url: String,
     sha256: String,
     size: u64,
+    /// 1 to 3, a rough guide next to the other models in the list: how soon
+    /// a fix comes back, and how much it gets right.
+    speed: u8,
+    accuracy: u8,
     recommended: bool,
 }
 
@@ -103,6 +107,9 @@ pub struct ModelInfo {
     language_count: String,
     languages: Vec<Language>,
     size: u64,
+    /// 0 for a model added by hand: nothing is known about it.
+    speed: u8,
+    accuracy: u8,
     recommended: bool,
     downloaded: bool,
     custom: bool,
@@ -122,6 +129,8 @@ pub fn list_models(app: AppHandle) -> Result<Vec<ModelInfo>, String> {
             language_count: m.language_count.clone(),
             languages: m.languages.iter().filter_map(|code| cat.languages.iter().find(|l| &l.code == code).cloned()).collect(),
             size: m.size,
+            speed: m.speed,
+            accuracy: m.accuracy,
             recommended: m.recommended,
             downloaded: dir.join(&m.filename).is_file(),
             custom: false,
@@ -143,6 +152,8 @@ pub fn list_models(app: AppHandle) -> Result<Vec<ModelInfo>, String> {
                 language_count: String::new(),
                 languages: Vec::new(),
                 size: file.metadata().map(|m| m.len()).unwrap_or(0),
+                speed: 0,
+                accuracy: 0,
                 recommended: false,
                 downloaded: true,
                 custom: true,

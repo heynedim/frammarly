@@ -120,6 +120,8 @@ The model list is one file, [`src-tauri/catalog.json`](src-tauri/catalog.json). 
   "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf",
   "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
   "size": 2489757856,
+  "speed": 1,
+  "accuracy": 3,
   "recommended": false
 }
 ```
@@ -129,6 +131,7 @@ The model list is one file, [`src-tauri/catalog.json`](src-tauri/catalog.json). 
 - `language_count`: what the model's makers claim, as text. `languages` are codes from the `languages` table at the top of the file; add a language there if yours is missing.
 - `url`: a direct link to the file (`/resolve/main/` on Hugging Face), not to the model's page.
 - `sha256` and `size`: on Hugging Face, open the file's page and copy them from there. `size` is in bytes.
+- `speed` and `accuracy`: 1 to 3, shown as bars in the list. They are a rough guide next to the other models, not a measurement. Speed follows the file size: 3 under 1 GB, 2 up to about 2 GB, 1 above. Accuracy follows the model's size: 1 up to 1B parameters, 2 up to 2B, 3 from 3B. If your tests say otherwise, set what you saw and say so in the pull request.
 - `recommended`: leave it `false`.
 
 What I will merge:
