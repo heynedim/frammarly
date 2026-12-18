@@ -20,6 +20,20 @@ There is no account and no subscription, and your text is not sent anywhere. The
 
 These links always give the latest version. Older ones are on the [Releases](https://github.com/heynedim/frammarly/releases) page.
 
+On a Mac you can also install it from the Terminal, with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask heynedim/tap/frammarly
+```
+
+or without it (`wget -qO-` works in place of `curl -fsSL`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/heynedim/Frammarly/master/install.sh | sh
+```
+
+Both skip the "not notarized" step below. Running the script again updates the app; with Homebrew, `brew upgrade --cask frammarly` does.
+
 **Windows 10 and 11**: run the `setup.exe`. There is one for ordinary PCs (x64) and one for Snapdragon PCs (arm64). Windows may warn that it does not know the publisher; the installer is not signed.
 
 **Mac with Apple silicon** (M1 and later, macOS 11 or newer): open the `.dmg` and drag Frammarly to Applications. Two things happen the first time:
@@ -103,7 +117,7 @@ npm run tauri dev
 1. On `develop`: `npm run bump 0.2.0`, commit, push.
 2. Open a pull request from `develop` into `master`. Its check says if the version was already released, before anything is merged.
 3. Merge it. [release.yml](.github/workflows/release.yml) builds the installers into a draft release, and [sync.yml](.github/workflows/sync.yml) brings `develop` level with `master` again.
-4. Read the draft and publish it.
+4. Read the draft and publish it. [homebrew.yml](.github/workflows/homebrew.yml) then points the cask in [heynedim/homebrew-tap](https://github.com/heynedim/homebrew-tap) at the new version. It needs the secret `HOMEBREW_TAP_TOKEN`: a fine-grained token with *Contents: read and write* on that repository only. The cask itself is [packaging/homebrew/frammarly.rb](packaging/homebrew/frammarly.rb).
 
 ## Adding a model
 
