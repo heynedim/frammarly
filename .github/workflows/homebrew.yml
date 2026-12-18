@@ -1,0 +1,56 @@
+# When a release is published, the cask in github.com/heynedim/homebrew-tap is
+# moved to it, so `brew install --cask heynedim/tap/frammarly` and
+# `brew upgrade` give the new version.
+#
+# Needs the secret HOMEBREW_TAP_TOKEN: a fine-grained token with
+# "Contents: read and write" on heynedim/homebrew-tap only.
+name: Homebrew
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to point the cask at (e.g. v0.1.3)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    name: Update the cask
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill in the version and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          gh release download "$TAG" --pattern Frammarly_darwin_aarch64.dmg --dir dl
+          sha=$(sha256sum dl/Frammarly_darwin_aarch64.dmg | cut -d' ' -f1)
+          sed -e "s/@VERSION@/$version/" -e "s/@SHA256@/$sha/" packaging/homebrew/frammarly.rb > frammarly.rb
+          grep -E '^\s*(version|sha256) ' frammarly.rb
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: heynedim/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Push to the tap
+        run: |
+          mkdir -p tap/Casks
+          cp frammarly.rb tap/Casks/frammarly.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/frammarly.rb
+          if git diff --cached --quiet; then
+            echo "The cask already points at $VERSION."
+            exit 0
+          fi
+          git commit -m "frammarly $VERSION"
+          git push

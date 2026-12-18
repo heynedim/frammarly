@@ -99,3 +99,21 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }}
+
+  # SHA256SUMS lets install.sh (and anyone else) check what they downloaded.
+  checksums:
+    name: Checksums
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach SHA256SUMS to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          mkdir assets && cd assets
+          gh release download "v$version" --pattern 'Frammarly_*'
+          sha256sum Frammarly_* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "v$version" SHA256SUMS --clobber
